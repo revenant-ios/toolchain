@@ -1,0 +1,1 @@
+    {"hasProtectedAsset", "BOOL", "hasProtectedAsset"},

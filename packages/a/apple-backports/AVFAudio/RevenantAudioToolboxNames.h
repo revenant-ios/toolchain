@@ -1,0 +1,2 @@
+#define CharonAudioComponentRegistrationsChangedName @"com.apple.coreaudio.AudioComponentRegistrationsChanged"
+#define CharonAudioComponentInstanceInvalidatedName @"com.apple.coreaudio.AudioComponentInstanceInvalidated"

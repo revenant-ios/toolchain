@@ -1,0 +1,19 @@
+#import "CharonNW.h"
+
+nw_txt_record_t nw_endpoint_copy_txt_record(nw_endpoint_t endpoint)
+{
+    CharonNWEndpoint *value = (CharonNWEndpoint *)endpoint;
+    if (!value || value->_type != nw_endpoint_type_bonjour_service)
+        return NULL;
+    return value->_txtRecord;
+}
+
+const uint8_t *nw_endpoint_get_signature(nw_endpoint_t endpoint, size_t *out_signature_length)
+{
+    CharonNWEndpoint *value = (CharonNWEndpoint *)endpoint;
+    if (!value || value->_type != nw_endpoint_type_bonjour_service || !value->_signature)
+        return NULL;
+    if (out_signature_length)
+        *out_signature_length = value->_signature.length;
+    return (const uint8_t *)value->_signature.bytes;
+}
