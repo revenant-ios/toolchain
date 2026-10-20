@@ -1,8 +1,0 @@
-Package: org.revenant.callkit-screen
-Name: Revenant CallKit Screen
-Architecture: iphoneos-arm
-Description: the SpringBoard side of the CallKit incoming-call screen bridge, presenting the call libCallKitBackports.dylib reports through RevenantCallScreen and answering back through the same file-and-notification protocol
-Maintainer: kern0x1b
-Author: kern0x1b
-Section: Tweaks
-Depends: mobilesubstrate
