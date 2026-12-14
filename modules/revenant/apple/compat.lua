@@ -201,12 +201,7 @@ function process_wide()
 end
 
 function sources()
-    for _, repo in ipairs(import("core.package.repository", {anonymous = true}).repositories()) do
-        if repo:name() == "revenant" then
-            return path.join(repo:directory(), "frameworks", "AppleCompat", "src", "apple-compat")
-        end
-    end
-    raise("the revenant repository is not registered: the apple-compat sources are in it")
+    return import("revenant.data", {anonymous = true}).src("apple-compat")
 end
 
 function provided(system)
