@@ -6,3 +6,7 @@ package("toolchain")
 
     add_urls("https://github.com/revenant-ios/toolchain.git")
     add_versions("d5807edd44be56b1f9a91d5d881b80d27db15b48", "d5807edd44be56b1f9a91d5d881b80d27db15b48")
+
+    on_install(function (package)
+        os.cp(path.join(package:sourcedir(), "*"), package:installdir())
+    end)
