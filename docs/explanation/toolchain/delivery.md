@@ -32,11 +32,11 @@ An unchanged build that turns `-Wunguarded-availability` into an error fails on 
 
 `xmake bazel-toolchain` writes into a folder outside the application's checkout a Bazel repository and an rc file, `revenant.bazelrc`. The keys and the layout are in [commands](../../reference/toolchain/commands.md#bazel-toolchain).
 
-- The repository holds the `ios_armv7` platform and the C, Objective-C and Swift toolchains for `armv7-apple-ios6.0`. Their Starlark is in `toolchain/src/bazel/` and names no path: the task writes the paths of the installed packages into a generated file of the repository. Bazel takes a toolchain only as Starlark, so these files are the one exception to the Lua-only rule of the toolchain's own code.
+- The repository holds the `ios_armv7` platform and the C, Objective-C and Swift toolchains for `armv7-apple-ios6.0`. Their Starlark is in `src/bazel/` and names no path: the task writes the paths of the installed packages into a generated file of the repository. Bazel takes a toolchain only as Starlark, so these files are the one exception to the Lua-only rule of the toolchain's own code.
 - The Lua tools that the actions run are copied into the repository, so an action reads no checkout of revenant.
 - The rc file's keys, all under `common:revenant`, inject the repository, put its toolchains ahead of those the workspace registers, override the modules with the patched rule sets, select the platform and give `--ios_multi_cpus=armv7`. They also switch off Bazel's own detection of the C++ and Apple toolchains, and add the import check as an aspect.
 
-Bazel is the `revenant@bazel` package, run with `--nohome_rc` and `--nosystem_rc` ([startup options](../../reference/toolchain/packages.md#build-tools)), so no rc file of the machine takes part. Its output root is `WORKSPACE.out`, a folder beside the workspace, so the outputs go with the worktree. The workspace's own `.bazelrc` is read as the application ships it.
+Bazel is the `toolchain@bazel` package, run with `--nohome_rc` and `--nosystem_rc` ([startup options](../../reference/toolchain/packages.md#build-tools)), so no rc file of the machine takes part. Its output root is `WORKSPACE.out`, a folder beside the workspace, so the outputs go with the worktree. The workspace's own `.bazelrc` is read as the application ships it.
 
 ### Why Bazel takes no Xcode
 
@@ -57,7 +57,7 @@ apple_support, rules_apple and rules_swift are packages at the commit the applic
 The steps the rule sets call for iOS 6 are tools of the toolchain, named for what they do. Each runs a Lua tool through xmake; there is no shell wrapper.
 
 - Asset catalogs become loose files, because iOS 6 has no compiled catalog. PNG files are copied; PDF pages and other bitmaps are drawn through the host's CoreGraphics; SVG files go through the pinned `resvg` package.
-- Metal is compiled by Apple's `metal` and `metallib` from the `revenant@metal-toolchain` package, which downloads nothing and takes a toolchain image the user exports from Xcode. `air2es` translates the result into what the Metal backport runs.
+- Metal is compiled by Apple's `metal` and `metallib` from the `toolchain@metal-toolchain` package, which downloads nothing and takes a toolchain image the user exports from Xcode. `air2es` translates the result into what the Metal backport runs.
 - Signing is done with the `ldid` package in place of `codesign`: each library and framework of `Frameworks/`, then the executable. There is no identity and no provisioning profile.
 
 The output of `bazel build` is what gets installed: nothing runs after Bazel. The import check is a validation action of the link itself.
@@ -70,6 +70,6 @@ The validation action `CheckImports` checks each linked image, and each image of
 
 A framework of the SDK declares Swift symbols, such as `Data` and the bridges of `String` in `Foundation.tbd`, which on iOS 6 are in a Swift runtime library the application carries. ld64 takes a symbol from the first library of its line that exports it, so those symbols would bind to the system framework. Apple's own `$ld$previous$` markers move a symbol only from iOS 7.0 on, so they do not cover this case.
 
-The addon therefore writes framework stubs beside its flat-class ones. They come from the exports of the installed `swift-runtime` libraries and of the SDK's `.tbd` files, with no list of names. A symbol that both a framework of the SDK and a runtime library export is moved to that library, for each release from the one the library is built for up to the release at which Apple's marker moves it, or up to iOS 12.2 when there is none. The stubs reach every link through the target's flags, so xmake targets, Bazel targets and the Swift SDK bundle take them alike. `toolchain/modules/revenant/apple/overlay_stubs.lua` is the generator.
+The addon therefore writes framework stubs beside its flat-class ones. They come from the exports of the installed `swift-runtime` libraries and of the SDK's `.tbd` files, with no list of names. A symbol that both a framework of the SDK and a runtime library export is moved to that library, for each release from the one the library is built for up to the release at which Apple's marker moves it, or up to iOS 12.2 when there is none. The stubs reach every link through the target's flags, so xmake targets, Bazel targets and the Swift SDK bundle take them alike. `modules/revenant/apple/overlay_stubs.lua` is the generator.
 
 The suites that check each part of this are listed in [the toolchain's tests](../../reference/toolchain/tests.md).

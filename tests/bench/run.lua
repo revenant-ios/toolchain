@@ -3,7 +3,7 @@ import("core.base.json")
 local here = os.scriptdir()
 local repository = os.projectdir()
 local workloads = path.join(here, "workloads")
-local helper = path.join(repository, "toolchain", "src", "guest-memory")
+local helper = path.join(repository, "src", "guest-memory")
 local baselines_file = path.join(here, "..", "data", "bench", "baselines.json")
 local device = "iPhone4,1"
 local release = "6.1.3_10B329"

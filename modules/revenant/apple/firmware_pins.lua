@@ -40,7 +40,7 @@ end
 function require_firmware(architecture, release)
     local version = pinned_firmware(architecture, release)
     if version then
-        add_requires("revenant@iphoneos-firmware " .. version, {alias = firmware_alias(architecture, release), host = true})
+        add_requires("toolchain@iphoneos-firmware " .. version, {alias = firmware_alias(architecture, release), host = true})
     end
     return version
 end

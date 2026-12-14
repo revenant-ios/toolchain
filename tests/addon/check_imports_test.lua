@@ -38,7 +38,7 @@ function failures(opt)
         table.insert(found, "the check no longer takes --backports: " .. refusal("--backports"))
     end
     os.tryrm(folder)
-    if not message:find("require_firmware(\"armv7\", \"6.1.3\")", 1, true) or not message:find("toolchain/modules/revenant/apple/firmware_pins.lua", 1, true) then
+    if not message:find("require_firmware(\"armv7\", \"6.1.3\")", 1, true) or not message:find("modules/revenant/apple/firmware_pins.lua", 1, true) then
         table.insert(found, "a missing shared cache must name the require_firmware call that installs it, and it says: " .. message)
     end
     if message:find("xmake firmware", 1, true) then

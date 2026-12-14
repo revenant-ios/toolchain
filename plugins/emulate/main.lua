@@ -10,7 +10,7 @@ import("revenant.apple.firmware")
 local function required(name)
     local package = project.required_package(name)
     if not package then
-        raise("the project requires no %s; add includes(\"<revenant>/toolchain/includes/emulate\") after includes(\"<revenant>/toolchain/includes/apple-ios\")", name)
+        raise("the project requires no %s; add includes(\"<toolchain>/includes/emulate\") after includes(\"<toolchain>/includes/apple-ios\")", name)
     end
     return package
 end

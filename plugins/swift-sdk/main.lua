@@ -36,12 +36,12 @@ function main()
     directory = path.absolute(directory, os.workingdir())
     local revenant
     for _, candidate in ipairs(repository.repositories()) do
-        if candidate:name() == "revenant" then
+        if candidate:name() == "toolchain" then
             revenant = candidate
         end
     end
     if not revenant then
-        raise("the project needs add_repositories(\"revenant ...\"), which the bundle is built from")
+        raise("the project needs add_repositories(\"toolchain ...\"), which the bundle is built from")
     end
     local root = path.normalize(path.absolute(revenant:directory(), os.projectdir()))
 
@@ -61,10 +61,10 @@ function main()
     os.mkdir(generated)
     io.writefile(path.join(generated, "xmake.lua"), table.concat(table.join({
         -- xmake splits a repository line at spaces, so the folder goes in rootdir.
-        string.format("add_repositories(\"revenant .\", {rootdir = %q})", root),
-        string.format("includes(%q)", path.join(root, "toolchain")),
+        string.format("add_repositories(\"toolchain .\", {rootdir = %q})", root),
+        string.format("includes(%q)", path.join(root)),
         string.format("set_config(\"apple_minimum\", %q)", architectures.device_release(arch)),
-        string.format("includes(%q)", path.join(root, "toolchain", "includes", "apple-ios")),
+        string.format("includes(%q)", path.join(root, "includes", "apple-ios")),
         "add_requires(\"revenant@swift-runtime\", {alias = \"swift-runtime\"})",
         "add_requires(\"revenant@libcxx\", {alias = \"libcxx\"})"}, requires, {
         "target(\"bundle\")",

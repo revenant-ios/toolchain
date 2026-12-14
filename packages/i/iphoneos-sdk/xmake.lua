@@ -17,7 +17,7 @@ package("iphoneos-sdk")
         add_resources(version, "csu", "https://github.com/apple-oss-distributions/Csu/archive/de2a331398a7d13a132a630bbf4d27c12b2466ec.tar.gz",
                       "dc8ae0c469a73c70313b13b0c5d0f7691c4627d7b1ca77adaa0a87364a961ee8")
     end
-    add_deps("revenant@ld64", {alias = "ld64"})
+    add_deps("toolchain@ld64", {alias = "ld64"})
 
     add_configs("layout", {description = "The SDK sits in the package at Developer.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS<version>.sdk, where clang's driver finds the toolchain's libarclite and CMake's iOS platform files the SDK name.", default = "developer-folder", type = "string", readonly = true})
 

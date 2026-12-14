@@ -17,7 +17,7 @@ rule("apple-ios")
         for _, name in ipairs({"iphoneos-sdk", "ld64", "llvm"}) do
             local required = project.required_package(name)
             if not required then
-                raise("target(%s) builds for apple-ios without includes(\"<revenant>/toolchain/includes/apple-ios\") in its project", target:name())
+                raise("target(%s) builds for apple-ios without includes(\"<toolchain>/includes/apple-ios\") in its project", target:name())
             end
             versions[name] = required:requirestr():match("%s(%S+)$")
         end

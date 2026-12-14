@@ -8,8 +8,8 @@ package("ldid")
         return ({["2.1.5-procursus7+23.gaf86971"] = "0bdaae0d1edc8bd7fb8684622aa8e55e010bdf9d"})[tostring(version)]
     end})
     add_versions("2.1.5-procursus7+23.gaf86971", "5f5416abc4f9fc701b2dc45f04b194aa28cbc0995b283cdc3f9780588bc8f181")
-    add_deps("revenant@libplist 2.7.0", {host = true})
-    add_deps("revenant@openssl-host 4.0.2", {host = true})
+    add_deps("toolchain@libplist 2.7.0", {host = true})
+    add_deps("toolchain@openssl-host 4.0.2", {host = true})
 
     on_install("@macosx", function (package)
         local recipes = import("revenant.package_recipes", {anonymous = true})

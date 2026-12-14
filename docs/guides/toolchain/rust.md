@@ -1,6 +1,6 @@
 # Build a Rust crate for armv7 on iOS 6
 
-A port links a Rust crate through the `rust` rule. The rule builds the crate as a static library for the armv7 target of iOS 6.0, which is the iPhone 4S's Apple A5 on iOS 6.1.3, with the nightly pinned by `revenant@rust`. The reasons for the target, the nightly and the warnings are in [Rust on iOS 6](../../explanation/toolchain/rust.md).
+A port links a Rust crate through the `rust` rule. The rule builds the crate as a static library for the armv7 target of iOS 6.0, which is the iPhone 4S's Apple A5 on iOS 6.1.3, with the nightly pinned by `toolchain@rust`. The reasons for the target, the nightly and the warnings are in [Rust on iOS 6](../../explanation/toolchain/rust.md).
 
 ## Requirements
 
@@ -10,7 +10,7 @@ The port requires the package and names the armv7 iOS 6.0 target as for any port
     includes("@addon/revenant/apple-ios")
     set_defaultplat("iphoneos")
     set_defaultarchs("iphoneos|armv7")
-    add_requires("revenant@rust nightly-2026-10-22", {alias = "rust"})
+    add_requires("toolchain@rust nightly-2026-10-22", {alias = "rust"})
 
 The first install downloads rustup and the nightly with its `rust-src` component, which `-Zbuild-std` needs.
 
@@ -67,4 +67,4 @@ The shims answer what iOS 6 can do safely. `std::fs::remove_dir_all` recurses th
 
 ## Changing the nightly
 
-The nightly is the package's `channel` config and its version. A new nightly needs a new `add_versions` key with the rustup-init checksum that the recipe pins, and the spec must still load under it. A new nightly is a new version of `revenant@rust`, so a port that requires the old one keeps it.
+The nightly is the package's `channel` config and its version. A new nightly needs a new `add_versions` key with the rustup-init checksum that the recipe pins, and the spec must still load under it. A new nightly is a new version of `toolchain@rust`, so a port that requires the old one keeps it.

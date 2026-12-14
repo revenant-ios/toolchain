@@ -42,7 +42,7 @@ toolchain("apple-ios")
         local found = parts(toolchain, import("core.project.project"), import("revenant.apple.sdk"), import("revenant.apple.located").load_tools)
         local declared = toolchain:config("minimum")
         if not declared or not found.clang then
-            raise("toolchain(apple-ios) needs the SDK and llvm packages and apple_minimum; includes(\"<revenant>/toolchain/includes/apple-ios\") provides them")
+            raise("toolchain(apple-ios) needs the SDK and llvm packages and apple_minimum; includes(\"<toolchain>/includes/apple-ios\") provides them")
         end
         if not found.sdk then
             raise("the iphoneos-sdk %s package has no install folder in this configuration: --require=n registers packages without locating them, so configure without it", toolchain:config("sdk"))

@@ -17,7 +17,7 @@ A minimal `xmake.lua` for a tweak:
     set_version("1.0.0")
     set_policy("package.requires_lock", true)
 
-    add_repositories("revenant https://github.com/revenant-ios/revenant.git main")
+    add_repositories("toolchain https://github.com/revenant-ios/revenant.git main")
     add_addons("revenant latest")
     set_config("apple_minimum", "6.0")
     includes("@addon/revenant/apple-ios")
@@ -101,7 +101,7 @@ Combine is `revenant@combine`, the package of OpenCombine with our patches. It i
 
 SwiftUI is the target `SwiftUI` of its component, installed for a port by the wrapper package `revenant@swiftui`: `add_requires("revenant@swiftui", {alias = "swiftui"})` and `add_packages("swiftui")`. See [the packages reference](../../reference/toolchain/packages.md).
 
-A SwiftUI port takes the three packages as they are: the runtime has no `backports` variant. Combine's own weak import is answered by the `frameworks/Backports` targets, which the port links by `add_deps` where it uses Core Data. The runtime's weak imports are checked against `toolchain/modules/revenant/apple/runtime_guards.lua`.
+A SwiftUI port takes the three packages as they are: the runtime has no `backports` variant. Combine's own weak import is answered by the `frameworks/Backports` targets, which the port links by `add_deps` where it uses Core Data. The runtime's weak imports are checked against `modules/revenant/apple/runtime_guards.lua`.
 
 ## Next
 

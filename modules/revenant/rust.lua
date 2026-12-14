@@ -125,10 +125,10 @@ function build(target)
     if target:arch() ~= "armv7" or toolchain:config("deployment") ~= "6.0" then
         raise("target(%s) is a Rust crate for armv7 on iOS 6.0, the only triple %s has a spec for; it is built for %s on %s", target:name(), TRIPLE, target:arch(), toolchain:config("deployment"))
     end
-    local rust = target:pkg("rust") or raise("target(%s) is a Rust crate and requires revenant@rust", target:name())
+    local rust = target:pkg("rust") or raise("target(%s) is a Rust crate and requires toolchain@rust", target:name())
     local envs = rust:envs() or {}
-    local bin = table.wrap(envs.REVENANT_RUST_BIN)[1] or raise("revenant@rust names no toolchain folder; reinstall it")
-    local cargo_home = table.wrap(envs.REVENANT_RUST_CARGO_HOME)[1] or raise("revenant@rust names no cargo home; reinstall it")
+    local bin = table.wrap(envs.REVENANT_RUST_BIN)[1] or raise("toolchain@rust names no toolchain folder; reinstall it")
+    local cargo_home = table.wrap(envs.REVENANT_RUST_CARGO_HOME)[1] or raise("toolchain@rust names no cargo home; reinstall it")
     local folder = target:values("rust.crate") or raise("target(%s) is a Rust crate and names no rust.crate folder with its Cargo.toml", target:name())
     local manifest = path.join(os.projectdir(), folder, "Cargo.toml")
     if not os.isfile(manifest) then

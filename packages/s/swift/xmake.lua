@@ -35,7 +35,7 @@ package("swift")
                   "https://github.com/swiftlang/swift-toolchain-sqlite/archive/b45b80b943e88db3cb8ddea798fa3fa9912375ff.tar.gz",
                   "fcc0424385cd5f2a95263acca353590a85490f5a68d0a16a783bc52a57820998")
 
-    add_deps("revenant@swift-bootstrap 6.4.0", {host = true, private = true, system = false})
+    add_deps("toolchain@swift-bootstrap 6.4.0", {host = true, private = true, system = false})
     add_deps("cmake", "ninja", {kind = "binary", host = true})
 
     local host_deployment = "13.0"
@@ -61,7 +61,7 @@ package("swift")
             recipes.place_resource(package, name, path.join(tree, name))
         end
         local swift = import("revenant.apple.swift", {anonymous = true})
-        local bootstrap = assert(package:dep("swift-bootstrap"), "revenant@swift is built with the swift.org toolchain of the same release")
+        local bootstrap = assert(package:dep("swift-bootstrap"), "toolchain@swift is built with the swift.org toolchain of the same release")
         local build = path.absolute("build")
         local prefix = package:installdir()
         local parallel = import("revenant.parallel", {anonymous = true})

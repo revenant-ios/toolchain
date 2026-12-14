@@ -35,12 +35,12 @@ function main()
     end
     local revenant
     for _, candidate in ipairs(repository.repositories()) do
-        if candidate:name() == "revenant" then
+        if candidate:name() == "toolchain" then
             revenant = candidate
         end
     end
     if not revenant then
-        raise("the project needs add_repositories(\"revenant ...\"), which the toolchain is built from")
+        raise("the project needs add_repositories(\"toolchain ...\"), which the toolchain is built from")
     end
     local root = path.normalize(path.absolute(revenant:directory(), os.projectdir()))
     local modules = path.join(os.scriptdir(), "..", "..", "modules", "revenant", "apple")
@@ -48,17 +48,17 @@ function main()
     local arch = "armv7"
     local head = {
         -- xmake splits a repository line at spaces, so the folder goes in rootdir.
-        string.format("add_repositories(\"revenant .\", {rootdir = %q})", root),
-        string.format("includes(%q)", path.join(root, "toolchain"))
+        string.format("add_repositories(\"toolchain .\", {rootdir = %q})", root),
+        string.format("includes(%q)", path.join(root))
     }
     -- The rc file is written last, so a folder a failed run leaves behind builds nothing.
     os.tryrm(path.join(directory, "revenant.bazelrc"))
 
     -- The application's module names come first: a refusal must not wait for the iOS packages and the overlay.
     run_in_project(path.join(directory, "bazel.project"), table.join(head, {
-        "add_requires(\"revenant@bazel\", {alias = \"bazel\", system = false})",
+        "add_requires(\"toolchain@bazel\", {alias = \"bazel\", system = false})",
         -- strip runs on this machine, so it is required here and not under the apple-ios toolchain.
-        "add_requires(\"revenant@cctools-strip\", {alias = \"strip\", system = false})",
+        "add_requires(\"toolchain@cctools-strip\", {alias = \"strip\", system = false})",
         "target(\"bazel\")",
         "    set_kind(\"phony\")",
         "    add_packages(\"bazel\", \"strip\")",
@@ -70,7 +70,7 @@ function main()
     if names.rules_swift then
         swift = {
             "add_requires(\"revenant@swift-runtime\", {alias = \"swift-runtime\"})",
-            "add_requires(\"revenant@rules-swift\", {alias = \"rules-swift\", system = false})",
+            "add_requires(\"toolchain@rules-swift\", {alias = \"rules-swift\", system = false})",
             -- Read for its flags only, which the swift rule adds when the target is configured.
             "target(\"swiftflags\")",
             "    set_kind(\"binary\")",
@@ -83,13 +83,13 @@ function main()
     local apple = {}
     if names.rules_apple then
         apple = {
-            "add_requires(\"revenant@apple-support\", {alias = \"apple-support\", system = false})",
-            "add_requires(\"revenant@rules-apple\", {alias = \"rules-apple\", system = false})",
+            "add_requires(\"toolchain@apple-support\", {alias = \"apple-support\", system = false})",
+            "add_requires(\"toolchain@rules-apple\", {alias = \"rules-apple\", system = false})",
             -- lipo and bitcode_strip run on this machine, as strip does.
-            "add_requires(\"revenant@cctools-lipo\", {alias = \"lipo\", system = false})",
+            "add_requires(\"toolchain@cctools-lipo\", {alias = \"lipo\", system = false})",
             -- The programs which draw the images of an asset catalog.
-            "add_requires(\"revenant@render-png\", {alias = \"render-png\", system = false})",
-            "add_requires(\"revenant@resvg\", {alias = \"resvg\", system = false})",
+            "add_requires(\"toolchain@render-png\", {alias = \"render-png\", system = false})",
+            "add_requires(\"toolchain@resvg\", {alias = \"resvg\", system = false})",
             "target(\"apple\")",
             "    set_kind(\"phony\")",
             "    add_packages(\"apple-support\", \"rules-apple\", \"lipo\", \"render-png\", \"resvg\")",
@@ -99,7 +99,7 @@ function main()
         -- only a run which is given the image requires them.
         if os.getenv("REVENANT_METAL_TOOLCHAIN_DMG") then
             table.join2(apple, {
-                "add_requires(\"revenant@metal-toolchain\", {alias = \"metal-toolchain\", system = false})",
+                "add_requires(\"toolchain@metal-toolchain\", {alias = \"metal-toolchain\", system = false})",
                 string.format("add_requires(%q, {alias = \"metal-translator\", system = false})", option.get("metal-translator")),
                 "target(\"metal\")",
                 "    set_kind(\"phony\")",
@@ -115,7 +115,7 @@ function main()
     end
     run_in_project(project, table.join(head, {
         string.format("set_config(\"apple_minimum\", %q)", architectures.device_release(arch)),
-        string.format("includes(%q)", path.join(root, "toolchain", "includes", "apple-ios")),
+        string.format("includes(%q)", path.join(root, "includes", "apple-ios")),
         string.format("require_firmware(%q, %q)", arch, import("revenant.apple.bazel_toolchain", {anonymous = true}).checked_release()),
         -- Emulated TLS is in the libc++abi of this runtime alone, so every image links it, Swift or not.
         "add_requires(\"revenant@libcxx\", {alias = \"libcxx\"})",

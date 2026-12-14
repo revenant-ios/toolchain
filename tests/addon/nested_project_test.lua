@@ -39,7 +39,7 @@ end
 
 function failures(opt)
     local found = {}
-    local repository = path.join(os.scriptdir(), "../../..")
+    local repository = path.join(os.scriptdir(), "../..")
     for _, folder in ipairs(os.dirs(path.join(repository, "*"))) do
         local name = path.filename(folder)
         if not name:startswith(".") and name ~= "build" then
@@ -69,11 +69,11 @@ function failures(opt)
     local compat = path.join(root, "compat")
     os.mkdir(compat)
     io.writefile(path.join(compat, "xmake.lua"), table.concat({
-        "add_repositories(\"revenant " .. path.absolute(repository) .. "\")",
-        "includes(\"" .. path.absolute(path.join(repository, "toolchain")) .. "\")",
+        "add_repositories(\"toolchain " .. path.absolute(repository) .. "\")",
+        "includes(\"" .. path.absolute(path.join(repository)) .. "\")",
         "set_config(\"apple_minimum\", \"6.1.3\")",
         "set_config(\"apple_compat_only\", true)",
-        "includes(\"" .. path.join(path.absolute(repository), "toolchain", "includes", "apple-ios") .. "\")",
+        "includes(\"" .. path.join(path.absolute(repository), "includes", "apple-ios") .. "\")",
         "set_defaultplat(\"iphoneos\")",
         "set_defaultarchs(\"iphoneos|armv7\")",
         ""}, "\n"))

@@ -1,4 +1,4 @@
-add_requires("revenant@emulator", {alias = "emulator"})
+add_requires("toolchain@emulator", {alias = "emulator"})
 add_requires("revenant@swiftshader", {alias = "swiftshader"})
 add_requires("revenant@emulator-guest", {alias = "emulator-guest"})
 
@@ -6,5 +6,5 @@ option("emulate_firmware", {showmenu = true, description = "The iphoneos-firmwar
 includes(path.join(os.scriptdir(), "..", "..", "modules", "revenant", "apple", "firmware_pins.lua"))
 local emulated = get_config("emulate_firmware") or (get_config("arch") and get_config("apple_minimum") and pinned_firmware(get_config("arch"), get_config("apple_minimum")))
 if emulated then
-    add_requires("revenant@iphoneos-firmware " .. emulated, {alias = "emulated-firmware", host = true})
+    add_requires("toolchain@iphoneos-firmware " .. emulated, {alias = "emulated-firmware", host = true})
 end

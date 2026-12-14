@@ -61,7 +61,7 @@ A script that runs make or autoconf itself passes the toolchain's environment, a
 
 The include builds autotools' own `m4` and `pkgconf` packages, because macOS's `/usr/bin/m4` is GNU M4 1.4.6, which autoconf 2.72 refuses. A host step of a two-stage build, such as a generator built for macOS, runs with the process environment, which does not carry the toolchain's.
 
-When the `optimize` config is `packages`, the apple-ios toolchain builds packages with `-Os` (`toolchain/toolchains/apple-ios/xmake.lua`). The other levels are compared in [the codegen reference](../../reference/toolchain/codegen.md). An install script runs in the extracted source, so its current directory is the source root.
+When the `optimize` config is `packages`, the apple-ios toolchain builds packages with `-Os` (`toolchains/apple-ios/xmake.lua`). The other levels are compared in [the codegen reference](../../reference/toolchain/codegen.md). An install script runs in the extracted source, so its current directory is the source root.
 
 ## Hand a symbol shim to a package
 
@@ -81,7 +81,7 @@ A package reaches a dependency by the dependency's own name, `package:dep("swift
 
 A package takes each upstream as a pinned archive: `add_urls` and `add_versions` with its sha256, and `add_resources` for every further one. A git repository is the exception, pinned by commit as described above. xmake keeps the downloaded archive in its download cache, unpacks it for an install into a cache folder named by the build hash, and removes that folder once the install has passed its test ([the cache and package folders](../../reference/toolchain/store.md#what-is-kept)). An install therefore must not name or link a file of its cache folder; one which has to sets the policy `package.keeps_cache` and says why beside it.
 
-`toolchain/modules/revenant/package_recipes.lua` holds what a recipe needs around that ([Sources and build folders](../../reference/toolchain/packages.md#sources-and-build-folders) describes each helper):
+`modules/revenant/package_recipes.lua` holds what a recipe needs around that ([Sources and build folders](../../reference/toolchain/packages.md#sources-and-build-folders) describes each helper):
 
 - `place_resource(package, name, folder)` moves the one folder a resource's archive unpacks into to `folder`.
 - `take_resource(package, name)` moves a resource into the build folder.

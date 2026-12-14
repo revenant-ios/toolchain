@@ -17,7 +17,7 @@ The include requires the emulator package, the guest programs `revenant-runner` 
 A device test of a library is a program that prints its own result and exits with the number of failures. It needs no UIKit and no SpringBoard:
 
     -- xmake.lua of the test port
-    add_repositories("revenant /path/to/revenant")
+    add_repositories("toolchain /path/to/revenant")
     add_addons("revenant latest")
     set_config("apple_minimum", "6.0")
     add_deps("FoundationBackports")

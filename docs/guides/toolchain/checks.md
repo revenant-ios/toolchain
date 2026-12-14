@@ -40,7 +40,7 @@ The import check also reports the selectors a binary sends that no class of the 
 ## Import checks need the release's libraries
 
 The import check reads the system libraries of a release from the shared cache of an `iphoneos-firmware` package: the
-earliest firmware of the architecture not older than `apple_minimum` that `toolchain/modules/revenant/apple/firmware_pins.lua`
-pins. `includes("<revenant>/toolchain/includes/apple-ios")` requires it, so configuring the project installs it like
+earliest firmware of the architecture not older than `apple_minimum` that `modules/revenant/apple/firmware_pins.lua`
+pins. `includes("<toolchain>/includes/apple-ios")` requires it, so configuring the project installs it like
 any other package. A release no firmware is pinned for stops the build, naming the architecture and the release; it
 is added as a version of the package and a line of the pins.

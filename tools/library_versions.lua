@@ -1,7 +1,7 @@
 -- Checks the dylibs under a list of files or folders: no library in the set may require from another library in the set
 -- a higher compatibility version than that one provides. The check itself is apple/library_versions.lua.
 --
--- `xmake l -P . toolchain/tools/library_versions.lua <path>...`
+-- `xmake l -P . tools/library_versions.lua <path>...`
 
 local library_versions = import("apple.library_versions", {rootdir = path.join(os.scriptdir(), "..", "modules", "revenant"), anonymous = true})
 

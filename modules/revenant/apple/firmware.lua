@@ -19,9 +19,9 @@ function required(architecture, release)
     local package = project.required_package(alias)
     if not package then
         if not firmware_pins.pinned_firmware(architecture, release) then
-            raise("no %s firmware of iOS %s is pinned in toolchain/modules/revenant/apple/firmware_pins.lua; add one there and in packages/i/iphoneos-firmware", architecture, release)
+            raise("no %s firmware of iOS %s is pinned in modules/revenant/apple/firmware_pins.lua; add one there and in packages/i/iphoneos-firmware", architecture, release)
         end
-        raise("the project requires no %s; require_firmware(\"%s\", \"%s\") from toolchain/modules/revenant/apple/firmware_pins.lua requires it", alias, architecture, release)
+        raise("the project requires no %s; require_firmware(\"%s\", \"%s\") from modules/revenant/apple/firmware_pins.lua requires it", alias, architecture, release)
     end
     return package
 end

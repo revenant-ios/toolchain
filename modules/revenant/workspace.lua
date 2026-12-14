@@ -59,6 +59,6 @@ function main(command, ...)
     elseif command == "fresh" and arguments[1] then
         print(fresh(arguments[1]))
     else
-        raise("usage: xmake l toolchain/modules/revenant/workspace.lua sdk | corpus [path ...] | run [path ...] | fresh <name>")
+        raise("usage: xmake l modules/revenant/workspace.lua sdk | corpus [path ...] | run [path ...] | fresh <name>")
     end
 end

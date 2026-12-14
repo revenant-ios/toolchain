@@ -3,7 +3,7 @@ package("metal-toolchain")
     set_homepage("https://developer.apple.com/metal")
     set_description("Apple's Metal compiler and linker, metal and metallib, unpacked from the exported MetalToolchain image which REVENANT_METAL_TOOLCHAIN_DMG names. Nothing is downloaded and nothing is mounted")
     set_policy("package.strict_compatibility", true)
-    add_deps("revenant@7zip 25.01", {alias = "7zip", host = true})
+    add_deps("toolchain@7zip 25.01", {alias = "7zip", host = true})
 
     add_versions("27B47", "9a7f61869f1ec662b69634db473f81d7b18f947e9cd81601d4b2825f903b6265")
 

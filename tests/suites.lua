@@ -32,7 +32,7 @@ function suites(name, list, packages, group, own, folder)
             for _, name in ipairs(table.join(packages, own and own[suite] or {})) do
                 if not target:pkg(name) then
                     raise("%s is not installed on this machine, so %s cannot run; %s", name, suite,
-                          install_hints[name] or "install it from the requirement of that name in toolchain/tests/xmake.lua")
+                          install_hints[name] or "install it from the requirement of that name in tests/xmake.lua")
                 end
             end
             local arguments = {modules = path.join(toolchain, "modules", "revenant"), toolchain = toolchain, addon = addon}

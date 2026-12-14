@@ -21,7 +21,7 @@ Xcode is not needed. Each step runs a package of the toolchain, not a program of
 
 The SDKs from iPhone OS 2 to iOS 6 carried start files that current SDKs no longer ship. Below iOS 7 an executable starts through Apple's `crt1.3.1.o`, and without that file ld64 would silently raise the executable's minimum to 7.0. The `iphoneos-sdk` package puts back what those SDKs carried: the start files, and `libgcc_s.1.tbd`, which lists the arithmetic helpers the releases exported. Its libSystem stubs are taken from an older SDK where the newest one has no hide markers at all. The result is the SDK the device's own libraries expect.
 
-Newer SDKs also move classes and functions into private sub-frameworks and re-export them from the public umbrella, so a binding names a library iOS 6 does not have: `_OBJC_CLASS_$_CLLocation` names `_LocationEssentials`, where iOS 6 has `CoreLocation`. The lowering folds the exports of every re-exported library that the iOS 6 inventory lacks into the stub of the umbrella that re-exports it, and drops the re-export, so the symbol binds to a library the device has. The inventory is `toolchain/src/iphoneos-sdk/inventory/ios6.txt`, the install names both held iOS 6 caches (6.0 and 6.1.3) export. A symbol the device does not export at all still fails the import check.
+Newer SDKs also move classes and functions into private sub-frameworks and re-export them from the public umbrella, so a binding names a library iOS 6 does not have: `_OBJC_CLASS_$_CLLocation` names `_LocationEssentials`, where iOS 6 has `CoreLocation`. The lowering folds the exports of every re-exported library that the iOS 6 inventory lacks into the stub of the umbrella that re-exports it, and drops the re-export, so the symbol binds to a library the device has. The inventory is `src/iphoneos-sdk/inventory/ios6.txt`, the install names both held iOS 6 caches (6.0 and 6.1.3) export. A symbol the device does not export at all still fails the import check.
 
 ## Why ld64 is here
 
@@ -52,7 +52,7 @@ The emulator is much slower than the device, and the guest measures its own watc
 
 `--scale` is how many host seconds one guest second takes; it defaults to 10. The scale is a property of the run, not a hidden correction: it is in the emulator's log, in the verdict, and in the line a run prints. A verdict carries `guest_seconds` (the guest's own clock) beside `host_seconds` (the wall-clock length of the boot), so a test that measures time can convert the two. A target that measures time itself sets `emulate.timing` to `strict`, and the run then refuses any scale but 1 rather than hand it a converted number.
 
-The default is 10 (`TIME_SCALE` in `toolchain/modules/revenant/emulator.lua`). At a scale of 1 the guest's daemons are killed by their own watchdogs. Everything the guest reads from its clock is scaled together: `mach_absolute_time`, `gettimeofday`, dispatch timers and kevent deadlines all come from the one virtual clock the emulator paces.
+The default is 10 (`TIME_SCALE` in `modules/revenant/emulator.lua`). At a scale of 1 the guest's daemons are killed by their own watchdogs. Everything the guest reads from its clock is scaled together: `mach_absolute_time`, `gettimeofday`, dispatch timers and kevent deadlines all come from the one virtual clock the emulator paces.
 
 ### What a blocked boot says
 

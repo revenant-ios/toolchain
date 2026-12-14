@@ -5,10 +5,10 @@ local FILTER = '{ Filter = { Bundles = ( "com.apple.Preferences" ); }; }\n'
 
 local PROJECT = [[
 local revenant = "%s"
-add_repositories("revenant " .. revenant)
-includes(path.join(revenant, "toolchain"))
+add_repositories("toolchain " .. revenant)
+includes(path.join(revenant))
 set_config("apple_minimum", "6.0")
-includes(path.join(revenant, "toolchain", "includes", "apple-ios"))
+includes(path.join(revenant, "includes", "apple-ios"))
 set_allowedplats("iphoneos")
 set_allowedarchs("iphoneos|armv7")
 set_defaultplat("iphoneos")
@@ -39,7 +39,7 @@ function failures(opt)
     local found = {}
     local folder = fixtures.scratch()
     local copy = fixtures.repository(folder)
-    local device = path.join(copy, "toolchain", "tests", "addon", "tweak")
+    local device = path.join(copy, "tests", "addon", "tweak")
 
     local at = tweak(folder, device)
     local refused = fixtures.refusal(function () fixtures.build(at) end)

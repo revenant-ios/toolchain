@@ -1,6 +1,6 @@
 -- Checks a set of Mach-O dylibs: no library in the set may require from another library in the set a higher
 -- compatibility version than that one provides. A dependency outside the set is not checked. The set is run by
--- toolchain/tools/library_versions.lua on a list of files or folders.
+-- tools/library_versions.lua on a list of files or folders.
 
 import("macho", {rootdir = os.scriptdir()})
 import("byteorder", {rootdir = path.join(os.scriptdir(), "..")})

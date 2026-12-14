@@ -20,7 +20,7 @@ function main()
     os.mkdir(path.directory(output))
     io.writefile(output, table.concat({
         "# The install names the iOS 6.0 and iOS 6.1.3 releases both hold, from their dyld shared caches (armv7).",
-        "# Written by toolchain/tools/sdk_inventory.lua; a library not listed here is one iOS 6 lacks.",
+        "# Written by tools/sdk_inventory.lua; a library not listed here is one iOS 6 lacks.",
     }, "\n") .. "\n" .. table.concat(lines, "\n") .. "\n")
     print("%s: %d install names", output, #lines)
 end

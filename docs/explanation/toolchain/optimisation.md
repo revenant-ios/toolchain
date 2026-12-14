@@ -24,7 +24,7 @@ Times come only from the device.
   (`COMPILER_RT_BUILD_PROFILE` is off for iOS), so no instrumented build is made.
 - **Order files are supported.** The `order_file` tool (see [Tools](../../reference/toolchain/tools.md)) takes the executed blocks
   of an emulated run and writes the list that `ld64 -order_file` reads. No port ships one yet.
-- **Codegen reproducers are pinned.** `toolchain/tests/data/optimisation/codegen.c` holds two cases where the A9 code is worse
+- **Codegen reproducers are pinned.** `tests/data/optimisation/codegen.c` holds two cases where the A9 code is worse
   than it could be: a 64-bit carry chain that misses `umaal`, and a 16-byte byte loop that is not vectorised because its stores
   may alias. Two controls beside them (a `restrict` loop and a 32-bit carry chain) show the code the backend does produce.
 

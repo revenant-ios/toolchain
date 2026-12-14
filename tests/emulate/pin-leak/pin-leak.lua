@@ -9,7 +9,7 @@ function main(device, release)
     device = device or "iPhone4,1"
     release = release or "6.1.3"
     local here = path.absolute(os.scriptdir())
-    local repository = path.absolute(path.join(here, "..", "..", "..", ".."))
+    local repository = path.absolute(path.join(here, "..", "..", ".."))
     local out = runs.folder("emulate-pin-leak")
     os.tryrm(out)
     os.mkdir(out)
@@ -20,11 +20,11 @@ function main(device, release)
     io.writefile(path.join(out, "xmake.lua"), table.concat({
         'set_project("emulatepinleak")',
         'set_version("0.0.1")',
-        'add_repositories("revenant ' .. repository .. '")',
-        'includes("' .. path.join(repository, "toolchain") .. '")',
+        'add_repositories("toolchain ' .. repository .. '")',
+        'includes("' .. path.join(repository) .. '")',
         'set_config("apple_minimum", "6.1.3")',
-        'includes("' .. path.join(repository, "toolchain", "includes", "apple-ios") .. '")',
-        'includes("' .. path.join(repository, "toolchain", "includes", "emulate") .. '")',
+        'includes("' .. path.join(repository, "includes", "apple-ios") .. '")',
+        'includes("' .. path.join(repository, "includes", "emulate") .. '")',
         'set_allowedplats("iphoneos")',
         'set_allowedarchs("iphoneos|armv7")',
         'set_defaultplat("iphoneos")',

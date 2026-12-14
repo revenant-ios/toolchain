@@ -4,9 +4,9 @@ An app calls `os_log` through the os overlay. When the Backports logging runtime
 
 ## Where the code is
 
-- `toolchain/src/swift-runtime/overlay/os/os.swift`: the overlay. Its `OSLog` holds a handle only when `revenant_os_log_linked()` is non-zero, and the fallback is used otherwise.
-- `toolchain/src/swift-runtime/overlay/os/RevenantOSOverlayShims.h`: `revenant_os_log_fallback`, which renders the message and passes the text to `asl_log`.
-- `toolchain/src/swift-runtime/overlay/os/RevenantOSLogRender.h`: the renderer. The Backports runtime includes the same header through `frameworks/Backports/src/Foundation/RevenantOSLogFormat.m`.
+- `src/swift-runtime/overlay/os/os.swift`: the overlay. Its `OSLog` holds a handle only when `revenant_os_log_linked()` is non-zero, and the fallback is used otherwise.
+- `src/swift-runtime/overlay/os/RevenantOSOverlayShims.h`: `revenant_os_log_fallback`, which renders the message and passes the text to `asl_log`.
+- `src/swift-runtime/overlay/os/RevenantOSLogRender.h`: the renderer. The Backports runtime includes the same header through `frameworks/Backports/src/Foundation/RevenantOSLogFormat.m`.
 - `frameworks/Backports/src/Foundation/OSLog9.m` takes the va_list path (`revenant_os_log_send`). `OSLog10.m`, `OSLog11.m` and `OSLog13.m` take the buffer path (`revenant_os_log_buffer`).
 
 ## The buffer layout
@@ -34,4 +34,4 @@ Width and precision are capped at 128, for digits and for `*` arguments alike, s
 
 ## What is verified
 
-`toolchain/tests/addon/os_log_fallback_test.lua` (`toolchain_light/os_log_fallback_test`) checks the link and level behaviour of the fallback, and renders 52 cases through the renderer: the va_list cases, the buffer cases and the caps. It also compiles the shims as C++ (`-x c++`, macOS SDK). Swift's C++ interop builds `_SwiftRevenantOSOverlayShims` as C++ when `-cxx-interoperability-mode=default` is set, and C accepts the implicit `void *` conversions that C++ rejects, so the renderer casts them explicitly. The expected texts are the renderer's rules above. They are not yet compared with macOS `os_log` output.
+`tests/addon/os_log_fallback_test.lua` (`toolchain_light/os_log_fallback_test`) checks the link and level behaviour of the fallback, and renders 52 cases through the renderer: the va_list cases, the buffer cases and the caps. It also compiles the shims as C++ (`-x c++`, macOS SDK). Swift's C++ interop builds `_SwiftRevenantOSOverlayShims` as C++ when `-cxx-interoperability-mode=default` is set, and C accepts the implicit `void *` conversions that C++ rejects, so the renderer casts them explicitly. The expected texts are the renderer's rules above. They are not yet compared with macOS `os_log` output.

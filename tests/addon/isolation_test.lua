@@ -1,5 +1,5 @@
 local PRODUCTS = {Backports = true, SwiftUI = true, WebKit = true, ReactNative = true}
-local SELF = "toolchain/tests/addon/isolation_test.lua"
+local SELF = "tests/addon/isolation_test.lua"
 
 local ALLOWED = {}
 

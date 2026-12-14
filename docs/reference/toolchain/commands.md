@@ -1,6 +1,6 @@
 # Commands
 
-The xmake verbs the toolchain adds, their options and defaults, the verdicts and files of an emulated run, and the environment variables the toolchain reads. The verbs are plugins under `toolchain/plugins/`. Run them from a port's folder, with `xmake`; the revenant checkout itself is built with `xmake`.
+The xmake verbs the toolchain adds, their options and defaults, the verdicts and files of an emulated run, and the environment variables the toolchain reads. The verbs are plugins under `plugins/`. Run them from a port's folder, with `xmake`; the revenant checkout itself is built with `xmake`.
 
 ## Build and package
 
@@ -17,7 +17,7 @@ The xmake verbs the toolchain adds, their options and defaults, the verdicts and
 
 ## bazel-toolchain
 
-The project it runs in needs `add_repositories` and `add_addons` for revenant, with a repository that holds `toolchain/`.
+The project it runs in needs `add_repositories` and `add_addons` for revenant, with a repository that holds ``.
 `--platform` (default `revenant@backports`) is the requirement of the package of the platform libraries every image links, and
 `--platform-libraries` names the libraries of that package an image links, comma separated (empty: the package's own).
 `--metal-translator` (default `revenant@air2es`) is required only when `REVENANT_METAL_TOOLCHAIN_DMG` names the Metal toolchain image.
@@ -91,7 +91,7 @@ compiled and linked by Apple's `metal` and `metallib`, then translated by `air2e
 `<library>.metallib.es2/` of GLSL ES 1.00 beside it, which the Metal port loads. One action, `MetalCompile`, does all
 three, with no `xcrun` and no Metal of an Xcode.
 
-Apple's tools come from the package `revenant@metal-toolchain`, which downloads nothing: `REVENANT_METAL_TOOLCHAIN_DMG`
+Apple's tools come from the package `toolchain@metal-toolchain`, which downloads nothing: `REVENANT_METAL_TOOLCHAIN_DMG`
 names the toolchain image exported from Xcode (`xcodebuild -downloadComponent MetalToolchain -exportPath FOLDER`), and
 the package takes only the image of the checksum it pins. The task installs it and `air2es` only when the variable is
 set. Without it the toolchain is written all the same, and a build which compiles Metal fails, naming the variable.
@@ -145,7 +145,7 @@ drawn at.
 ### The check of the imports
 
 Every build with `--config=revenant` checks what it links against iOS 6.1.3, with the check `xmake build` runs
-(`toolchain/modules/revenant/apple/dyld.lua`). It is a validation action, `CheckImports`, which an aspect the rc file names adds
+(`modules/revenant/apple/dyld.lua`). It is a validation action, `CheckImports`, which an aspect the rc file names adds
 to the targets the command builds: for a `cc_binary`, `cc_shared_library`, `cc_test`, `swift_binary` or `swift_test` the
 linked image, with the libraries of its runfiles and what the C++ and Swift runtimes it links would put beside it; for
 an `ios_application` every image of its bundle, and the installed Backports. A non-weak import nothing of those exports
@@ -172,7 +172,7 @@ stripped by the `cctools-strip` package, which signs nothing. What they do not d
 
 ## swift-sdk
 
-The project it runs in needs `add_repositories` and `add_addons` for revenant, with a repository that holds `toolchain/`.
+The project it runs in needs `add_repositories` and `add_addons` for revenant, with a repository that holds ``.
 The task writes `DIRECTORY/revenant-ios.project`, configures it for iphoneos armv7, which installs the packages, and
 writes the bundle with the flags the addon gives that project. The bundle links the compilers and the linker of the
 installed packages, names the SDK in its package and the lowered overlay and the framework stubs in
@@ -279,7 +279,7 @@ A boot that never ran the command, whose reports show a daemon was killed, is ex
 | `extract RELEASE` | With `-l`: takes one library out of the shared cache as a Mach-O of its own, to be read, not run. |
 
 The firmware read is the `iphoneos-firmware` package the project requires for the architecture and the release: the
-earliest pinned firmware of the architecture not older than the release, as `toolchain/modules/revenant/apple/firmware_pins.lua`
+earliest pinned firmware of the architecture not older than the release, as `modules/revenant/apple/firmware_pins.lua`
 lists them. `-a` is `armv7`, `armv7s` or `arm64`; the default is the configured architecture. The package is installed
 by configuring the project, like every package; this command downloads nothing.
 
@@ -297,15 +297,15 @@ cache folders revenant keeps are described in [the cache and package folders](st
 
 | Variable | Read by | Meaning |
 | --- | --- | --- |
-| `REVENANT_CACHE` | `toolchain/modules/revenant/cache.lua` | the folder of what revenant keeps outside its sources (scratch, downloads, device and emulator state); default the `.cache` of the checkout or worktree the command runs in |
-| `REVENANT_STORE` | `toolchain/modules/revenant/cache.lua` | an absolute folder that holds `xmake-global`, which the analysis cache reads the SDK's packages from; default the cache folder |
-| `REVENANT_TOOLCHAIN` | `pin.lua` in the repository root | the checkout whose `toolchain/` a project includes, in place of this one; made absolute |
+| `REVENANT_CACHE` | `modules/revenant/cache.lua` | the folder of what revenant keeps outside its sources (scratch, downloads, device and emulator state); default the `.cache` of the checkout or worktree the command runs in |
+| `REVENANT_STORE` | `modules/revenant/cache.lua` | an absolute folder that holds `xmake-global`, which the analysis cache reads the SDK's packages from; default the cache folder |
+| `REVENANT_TOOLCHAIN` | `pin.lua` in the repository root | the checkout whose `` a project includes, in place of this one; made absolute |
 | `REVENANT_RELEASE` | the import check | pins the release, so weak imports the release lacks are refused |
 | `REVENANT_DEVICE` | `xmake device` | the `device.NAME.env` of the whole shell |
-| `REVENANT_LINK_FIRST` | `toolchain/modules/revenant/apple/linking.lua`, set by a package with `package:setenv` | `1`: the package's libraries link ahead of the other libraries of an application's link line |
-| `REVENANT_EMBEDDABLE` | `toolchain/modules/revenant/apple/embedded.lua`, set by a package with `package:setenv` | `1`: `revenant.embed` may carry the package; any other package is refused |
+| `REVENANT_LINK_FIRST` | `modules/revenant/apple/linking.lua`, set by a package with `package:setenv` | `1`: the package's libraries link ahead of the other libraries of an application's link line |
+| `REVENANT_EMBEDDABLE` | `modules/revenant/apple/embedded.lua`, set by a package with `package:setenv` | `1`: `revenant.embed` may carry the package; any other package is refused |
 | `REVENANT_METAL_TOOLCHAIN_DMG` | the `metal-toolchain` package and `xmake bazel-toolchain` | the exported Metal toolchain image that the `metal-toolchain` package unpacks |
 | `REVENANT_SWIFT_MODULES` | the `swift` rule | folders of the Swift modules a package installs, set by the package with `package:setenv` |
-| `REVENANT_ASSETS_EXTRACT_CACHE` | `toolchain/tools/assets_extract` | where the tool builds itself |
+| `REVENANT_ASSETS_EXTRACT_CACHE` | `tools/assets_extract` | where the tool builds itself |
 | `LLVM_PREFIX` | the `ld64` package | the prefix of an LLVM installation, whose `llvm-config` finds `libLTO`; Homebrew's `llvm` is also looked for |
 | `XMAKE_GLOBALDIR` | `xmake` | xmake's global folder, where the installed packages are; without it xmake's own default applies |

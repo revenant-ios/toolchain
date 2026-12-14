@@ -27,7 +27,7 @@ separate data. The instruction count is not a time, so the decision needs a devi
 
 ## Order file on libopus
 
-`toolchain/tools/order_file/order_file.lua` builds the order file from the block profile of an emulated run of `bench`
+`tools/order_file/order_file.lua` builds the order file from the block profile of an emulated run of `bench`
 (libopus 1.5.1, encode and decode of VoIP frames). With that order the instruction count and the checksum are unchanged on the full `bench` run and on `startup` (one frame of
 the same path, with an order made from the full run). The text grows slightly, and the distinct text pages touched drop.
 
@@ -35,7 +35,7 @@ No port ships an order file.
 
 ## Codegen reproducers
 
-`toolchain/tests/data/optimisation/codegen.c` holds four functions that the packaged clang compiles for
+`tests/data/optimisation/codegen.c` holds four functions that the packaged clang compiles for
 `armv7-apple-ios6.0` at `-O2 -mcpu=cortex-a9 -mfpu=neon`, in Thumb-2 mode (the ARM mode gives the same result).
 
 | function | role | what the code does |

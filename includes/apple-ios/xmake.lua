@@ -16,7 +16,7 @@ end
 
 add_requireconfs("**.iphoneos-sdk", {override = true, version = sdk.version})
 
-add_requires("revenant@cctools-strip 1030.6.3", {alias = "strip", host = true, system = false})
+add_requires("toolchain@cctools-strip 1030.6.3", {alias = "strip", host = true, system = false})
 
 add_requireconfs("**.m4", {system = false})
 add_requireconfs("**.pkgconf", {system = false})

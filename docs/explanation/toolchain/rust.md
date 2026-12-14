@@ -6,7 +6,7 @@ Rust static libraries of an app are built for the iPhone 4S (Apple A5, armv7, no
 ## The target
 
 The stock targets do not fit: rustc has no `armv7-apple-ios`, and `armv7s-apple-ios` needs iOS 10. The
-`armv7-apple-ios6` spec in `toolchain/src/rust/` starts from rustc's `armv7s-apple-ios` spec and changes:
+`armv7-apple-ios6` spec in `src/rust/` starts from rustc's `armv7s-apple-ios` spec and changes:
 
 - `llvm-target` is `thumbv7-apple-ios`. Apple's clang compiles armv7 as Thumb-2, and the Rust objects are Thumb as well.
 - `cpu` is `generic` and the features are `+v7,+vfp3,+neon`, the set clang gives the same triple.
@@ -67,10 +67,10 @@ entry for 348 or 349, so a descriptor call under the emulator fails.
 plain-name definitions are hidden, so an image exports no libc name it lacks, and each is linked only into images
 whose deployment target is below its release.
 
-Tests: `toolchain/tests/addon/compat/named.c` compares the shims with the documented behaviour on the host;
+Tests: `tests/addon/compat/named.c` compares the shims with the documented behaviour on the host;
 `at-race.c` renames the folder a descriptor names between calls and checks each call still works in it, and that a
 relative path on another thread stays in the process's working directory; `remove-tree.c` empties a nested tree through
-descriptors. The `named_failures` check in `toolchain/tests/addon/compat_test.lua` compiles each shim for armv7 iOS 6
+descriptors. The `named_failures` check in `tests/addon/compat_test.lua` compiles each shim for armv7 iOS 6
 and checks that it is a hidden definition that calls nothing by its own name.
 
 ## The minimum stamped in the objects
@@ -101,7 +101,7 @@ apple-compat.
 
 ## Packaging
 
-The rule and package are `revenant::rust` and `revenant@rust`. The rule builds the crate with the package's cargo,
+The rule and package are `revenant::rust` and `toolchain@rust`. The rule builds the crate with the package's cargo,
 through `REVENANT_RUST_BIN` and `REVENANT_RUST_CARGO_HOME`, which the package exports, and takes C flags and the
 deployment target from the apple-ios toolchain, so cargo's build scripts compile for the device with the same clang.
 Each build has its own cargo home in its build folder, which links only the downloaded crate archives, the index and

@@ -4,7 +4,7 @@ The AArch64-only NEON intrinsics for armv7, so code that calls them builds for t
 
 `include/arm_neon.h` includes the SDK's `arm_neon.h` with `#include_next` and, on armv7 only, adds
 `include/revenant_neon_a64.h`. The toolchain puts this directory on the include path of every armv7 compile
-(`toolchain/toolchains/apple-ios/xmake.lua`).
+(`toolchains/apple-ios/xmake.lua`).
 
 Each intrinsic is built from ARMv7 NEON instructions that give the same bits as the AArch64 one. Out-of-range
 table indices give zero, as on AArch64. `tests/a64_compat_test.c` hashes each intrinsic's results over 512

@@ -1,6 +1,6 @@
 # Working on the toolchain
 
-Read this before changing `toolchain/`. The workspace contract and the repository's `AGENTS.md` apply first.
+Read this before changing ``. The workspace contract and the repository's `AGENTS.md` apply first.
 What the toolchain is, and why it is built this way, is in [design](../../explanation/toolchain/design.md).
 
 ## Where to look
@@ -111,7 +111,7 @@ Each entry: the wrong pattern, the right one, and the mechanical reason.
 - **`revenant.libraries` and `verify_placed`.** Wrong: a target `add_requires`s and `add_packages` a backport package,
   and linking still fails with "these imports are not exported by the device's iOS". Right:
   `set_values("revenant.libraries", "<the alias add_requires gave the package>")`. Reason: `verify_placed` in
-  `toolchain/modules/revenant/apple/platform.lua` takes the plain, weak-linked path while `revenant.libraries` is empty, and that path
+  `modules/revenant/apple/platform.lua` takes the plain, weak-linked path while `revenant.libraries` is empty, and that path
   does not recognise the backport dylib as build-provided. Related: `revenant::*` resolves to a version-pinned
   copy in xmake's global folder (`.xmake/addons/revenant/<version>/`), not to the working tree, so an
   uncommitted edit under `modules/` reaches a build only once it is committed.

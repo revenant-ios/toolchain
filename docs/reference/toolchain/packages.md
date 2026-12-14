@@ -17,7 +17,7 @@ These run on the build machine. Only the compiler runtimes reach the device.
 | `ld64` | 956.6 | the linker, from the `revenant-ios/cctools-port` archive with libtapi, built on the machine; reads `LLVM_PREFIX` |
 | `cctools-strip` | 1030.6.3 | Apple's `strip`, from the `revenant-ios/cctools-port` archive at its own commit, for linked images: it does not strip object files, which it would hand to an `ld` the package does not carry. It signs nothing: the signature cctools-port adds with a `codesign` from `PATH` is patched out. `bazel-toolchain` gives it to Bazel's `strip` action |
 | `cctools-lipo` | 1030.6.3 | Apple's `lipo` and `bitcode_strip`, from `tpoechtrager/cctools-port` at version 1030.6.3, which thin a linked image and take its bitcode out. `bazel-toolchain` gives them to rules_apple for an imported dynamic framework |
-| `render-png` | | draws a PDF page or a bitmap file into a PNG with an alpha channel through the host's CoreGraphics and ImageIO, built by the machine's own `cc` from the project of `toolchain/src/render-png`. `bazel-toolchain` gives it to the compilation of asset catalogs |
+| `render-png` | | draws a PDF page or a bitmap file into a PNG with an alpha channel through the host's CoreGraphics and ImageIO, built by the machine's own `cc` from the project of `src/render-png`. `bazel-toolchain` gives it to the compilation of asset catalogs |
 | `resvg` | 0.50.0 | the SVG renderer, the `resvg` binary of the official darwin-arm64 release, for Apple Silicon alone. `bazel-toolchain` gives it to the compilation of asset catalogs. A project requires it with `system = false` |
 | `7zip` | 25.01 | the `7zz` archiver of the official macOS release, which `metal-toolchain` unpacks its image with, mounting nothing |
 | `metal-toolchain` | 27B47 | Apple's `metal` and `metallib`, unpacked from the exported toolchain image which `REVENANT_METAL_TOOLCHAIN_DMG` names and checked against the pinned checksum; nothing is downloaded. `bazel-toolchain` installs it when the variable is set |
@@ -27,7 +27,7 @@ These run on the build machine. Only the compiler runtimes reach the device.
 | `iphoneos-sdk` | 26.2 (16.4 with `apple_sdk`) | the iOS SDK from theos/sdks, laid out as Xcode lays it out, with the `crt1` and `libgcc_s` files of iPhone OS 2 to iOS 6 and the library stubs of older releases |
 | `rust` | nightly-2026-10-22 | the Rust toolchain of that nightly (rustc 1.101.0-nightly) with rust-src, installed for the host by rustup 1.29.2, whose installer is pinned by checksum. The `channel` config names it; it exports `REVENANT_RUST_BIN` and `REVENANT_RUST_CARGO_HOME` |
 | `node` | 26.13.0 | the JavaScript runtime the build's JavaScript tools run under, the node binary of the official darwin-arm64 release; `react-native-codegen` runs its codegen with it |
-| `bazel` | 9.2.0, 9.3.3 | the build tool of an application that ships its own Bazel graph, the bazel binary of the official darwin-arm64 release with its embedded JDK, with no `bazelisk`. Bazel is distributed under Apache-2.0, and the repository holds no code of it. The toolchain starts it with the startup options of `toolchain/modules/revenant/bazel.lua`: `--nohome_rc`, `--nosystem_rc` and `--output_user_root`, so no rc file of the machine takes part.  A project requires it with `system = false`, so a `bazel` found on the machine is not taken |
+| `bazel` | 9.2.0, 9.3.3 | the build tool of an application that ships its own Bazel graph, the bazel binary of the official darwin-arm64 release with its embedded JDK, with no `bazelisk`. Bazel is distributed under Apache-2.0, and the repository holds no code of it. The toolchain starts it with the startup options of `modules/revenant/bazel.lua`: `--nohome_rc`, `--nosystem_rc` and `--output_user_root`, so no rc file of the machine takes part.  A project requires it with `system = false`, so a `bazel` found on the machine is not taken |
 | `rules-swift` | 2026.09.09 | rules_swift at the commit `dd10a2497a691237eb9716586acee1a9c4fe3e59` (Apache-2.0), with patches for what it gives no setting or hook for, each saying why in its header. `bazel-toolchain` gives it to Bazel with `--override_module` |
 | `apple-support` | 2026.08.21 | apple_support at the commit `872de7149cfbcaaf854c7867e98b6d4798ba0d27` (Apache-2.0), with patches for what it gives no setting or hook for, each saying why in its header. `bazel-toolchain` gives it to Bazel with `--override_module` |
 | `rules-apple` | 2026.09.14 | rules_apple at the commit `485016eb5b0948cc17307064e7977a6d68e94046` of the fork `ali-fareed/rules_apple` (Apache-2.0), patched and given to Bazel in the same way |
@@ -110,12 +110,12 @@ models under `/var/lib/revenant/tessdata/{fast,best}`. The FFmpeg HEVC decoder t
 `org.revenant.ffmpeg-hevc-<build>`, installed under `/private/var/revenant/lib/org.revenant.ffmpeg-hevc-<build>/`, which the Backports
 package names in `Depends` at its exact version; `xmake deb -P .` writes it beside the Backports package. Its documents are the
 licences of the tessdata models and of the decoder, under `/usr/share/doc/org.revenant.backports/licenses/`.
-The CI check of the package, `xmake l -P . toolchain/tools/deb_check.lua build <demo> org.revenant.backports`, accepts
+The CI check of the package, `xmake l -P . tools/deb_check.lua build <demo> org.revenant.backports`, accepts
 exactly these files and no others, and refuses any other by name: the Backports libraries under
 `/private/var/revenant/lib/org.revenant.backports/`; the C++ runtime, `libc++.1.dylib` and `libc++abi.1.dylib`, both or neither;
 the FFmpeg decoder is not carried: the package must depend on an `org.revenant.ffmpeg-hevc-*` package at its exact version, and
 that package must carry `libavcodec.62.dylib` and `libavutil.60.dylib` under its own folder; the Vision text models
-that `toolchain/modules/revenant/apple/vision_text.lua` lists, 28 language codes at each of the `fast` and `best` levels, under
+that `modules/revenant/apple/vision_text.lua` lists, 28 language codes at each of the `fast` and `best` levels, under
 `/var/lib/revenant/tessdata/{fast,best}`; and the two licences, `licenses/tessdata/LICENSE` and `licenses/ffmpeg-hevc/LICENSE.md`.
 The sonames of the decoder are the ones of FFmpeg 8.1.2 and change with it, so a new FFmpeg changes that list in `deb_check.lua`.
 It is signed with the `ldid` of an application of the project. Its version is the addon's release and a hash of the
@@ -152,7 +152,7 @@ A package is identified by its pin: its url and its commit or checksum. No recip
 
 The source of a package is a pinned archive: `add_urls` with `add_versions(version, sha256)`, and `add_resources` for each further upstream. The package `webkit` pins a git repository by commit instead, a partial checkout of the trees it names. Either way xmake's cache folder for a build holds the source, and the folder goes with the build as described in [the cache and package folders](store.md#what-is-kept).
 
-The recipe helpers in `toolchain/modules/revenant/package_recipes.lua` shape the folders:
+The recipe helpers in `modules/revenant/package_recipes.lua` shape the folders:
 
 - `own_cache(package)`, called from `on_source`, gives a request of the recipe a cache folder of its own. The folder is named by a hash of the platform, the architecture, the requested version, the configs and every file of the recipe's folder. `libcxx`, `swift-runtime` and `swift` call it, because they patch their sources. Requests that differ only in the version of a dependency share the folder, since the folder is named before the dependencies are resolved.
 - Every other recipe works in the folder xmake gives it.

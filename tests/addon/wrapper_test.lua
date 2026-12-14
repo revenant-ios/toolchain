@@ -88,7 +88,7 @@ function failures(opt)
     end
 
     local data = import("data", {rootdir = opt.modules, anonymous = true})
-    local toolchain_dir = path.join(folder, "toolchain")
+    local toolchain_dir = path.join(folder)
     local fake_toolchain = {config = function (_, key) return key == "deployment" and "6.0" or nil end}
     local function package_with(sdk)
         return {name = function () return "fixture" end, toolchains = function () return {fake_toolchain} end,
@@ -106,7 +106,7 @@ function failures(opt)
     end
     local named = false
     for _, line in ipairs(composed) do
-        named = named or line:startswith("add_repositories(\"revenant ")
+        named = named or line:startswith("add_repositories(\"toolchain ")
     end
     if not named then
         table.insert(found, "the preamble adds the repositories of the project, the revenant one among them: " .. table.concat(composed, " | "))

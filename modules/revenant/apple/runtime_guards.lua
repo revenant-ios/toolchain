@@ -2,7 +2,7 @@ import("compat")
 
 GUARDS = {
     ["libswiftAVFoundation.dylib"] = {
-        ["_OBJC_CLASS_$_AVZoomRange"] = "toolchain/src/swift-runtime/overlay/AVFoundation/AVCaptureRefinements.swift:46 and :52 (the zoom-range accessors are gated by the availability attributes at :43 and :49, which a caller must pass before it reads them)",
+        ["_OBJC_CLASS_$_AVZoomRange"] = "src/swift-runtime/overlay/AVFoundation/AVCaptureRefinements.swift:46 and :52 (the zoom-range accessors are gated by the availability attributes at :43 and :49, which a caller must pass before it reads them)",
     },
     ["libswiftCore.dylib"] = {
         ["__dyld_is_objc_constant"] = "stdlib/public/stubs/FoundationHelpers.mm:124 @ swiftlang/swift b8189d766d86ad7fc8106787d6ce9e402f38dd72",
@@ -36,7 +36,7 @@ GUARDS = {
         ["_OBJC_CLASS_$_NSOrderedCollectionChange"] = "stdlib/public/Darwin/Foundation/NSOrderedCollectionDifference.swift:16,19-24 @ revenant-ios/swift 6378e9214549 (patched/swift-5.4.3-RELEASE; the bridging is iOS 13 and newer at :16; absent from the iOS 6.0 and 6.1.3 dyld caches)",
         ["_OBJC_CLASS_$_NSOrderedCollectionDifference"] = "stdlib/public/Darwin/Foundation/NSOrderedCollectionDifference.swift:69,72-73 @ revenant-ios/swift 6378e9214549 (patched/swift-5.4.3-RELEASE; the bridging is iOS 13 and newer at :69; absent from the iOS 6.0 and 6.1.3 dyld caches)",
         ["_OBJC_CLASS_$_NSPersonNameComponents"] = "stdlib/public/Darwin/Foundation/PersonNameComponents.swift:15,110-117 @ revenant-ios/swift 6378e9214549 (patched/swift-5.4.3-RELEASE; PersonNameComponents is iOS 9.0 and newer at :15, and its bridging is the extension at :110; absent from the iOS 6.0 and 6.1.3 dyld caches)",
-        ["_OBJC_CLASS_$_NSPresentationIntent"] = "toolchain/src/swift-runtime/overlay/Foundation/PresentationIntent.swift:239,281,314,336 (Objective-C bridging extensions are available from iOS 15)",
+        ["_OBJC_CLASS_$_NSPresentationIntent"] = "src/swift-runtime/overlay/Foundation/PresentationIntent.swift:239,281,314,336 (Objective-C bridging extensions are available from iOS 15)",
         ["_NSURLAddedToDirectoryDateKey"] = "stdlib/public/Darwin/Foundation/URL.swift:267 @ revenant-ios/swift 6378e9214549 (patched/swift-5.4.3-RELEASE)",
         ["_NSURLCanonicalPathKey"] = "stdlib/public/Darwin/Foundation/URL.swift:248 @ revenant-ios/swift 6378e9214549 (patched/swift-5.4.3-RELEASE)",
         ["_NSURLDocumentIdentifierKey"] = "stdlib/public/Darwin/Foundation/URL.swift:263 @ revenant-ios/swift 6378e9214549 (patched/swift-5.4.3-RELEASE)",
@@ -83,24 +83,24 @@ GUARDS = {
         ["_OBJC_CLASS_$_PHObjectChangeDetails"] = "stdlib/public/Darwin/Photos/PHChange.swift:18-23 @ revenant-ios/swift 2747f783c253 (patched/swift-5.2.5-RELEASE; the object change-details method is gated by the availability attribute at :18 and reached only through a PHChange, which exists only where the Photos framework does; that framework is weak-linked in packages/s/swift-runtime/xmake.lua)",
     },
     ["libswiftPhotosUI.dylib"] = {
-        ["_OBJC_CLASS_$_PHPickerConfiguration"] = "toolchain/src/swift-runtime/overlay/PhotosUI/PhotosUI.swift:77 and :93-94 (the wrapper reads the class's properties at :77 and builds it at :94, both only to pass a configuration to a picker that a program builds; a program that reaches it has the PhotosUI framework of iOS 14 and newer or the class of the Backports library's PHPickerConfiguration14 source, and that framework is weak-linked in packages/s/swift-runtime/xmake.lua)",
-        ["_OBJC_CLASS_$_PHPickerFilter"] = "toolchain/src/swift-runtime/overlay/PhotosUI/PhotosUI.swift:13-38 (each message to the class sits in a static member that a program calls to name a filter for a picker; a program that reaches it has the PhotosUI framework of iOS 14 and newer or the class of the Backports library's PHPickerFilter14 source, and that framework is weak-linked in packages/s/swift-runtime/xmake.lua)",
-        ["_OBJC_CLASS_$_PHPickerResult"] = "toolchain/src/swift-runtime/overlay/PhotosUI/PhotosUI.swift:127-155 (the class is reached through the delegate callback of a PHPickerViewController, which delivers results only where the picker exists; a program that reaches it has the PhotosUI framework of iOS 14 and newer or the class of the Backports library's PHPickerResult14 source, and that framework is weak-linked in packages/s/swift-runtime/xmake.lua)",
+        ["_OBJC_CLASS_$_PHPickerConfiguration"] = "src/swift-runtime/overlay/PhotosUI/PhotosUI.swift:77 and :93-94 (the wrapper reads the class's properties at :77 and builds it at :94, both only to pass a configuration to a picker that a program builds; a program that reaches it has the PhotosUI framework of iOS 14 and newer or the class of the Backports library's PHPickerConfiguration14 source, and that framework is weak-linked in packages/s/swift-runtime/xmake.lua)",
+        ["_OBJC_CLASS_$_PHPickerFilter"] = "src/swift-runtime/overlay/PhotosUI/PhotosUI.swift:13-38 (each message to the class sits in a static member that a program calls to name a filter for a picker; a program that reaches it has the PhotosUI framework of iOS 14 and newer or the class of the Backports library's PHPickerFilter14 source, and that framework is weak-linked in packages/s/swift-runtime/xmake.lua)",
+        ["_OBJC_CLASS_$_PHPickerResult"] = "src/swift-runtime/overlay/PhotosUI/PhotosUI.swift:127-155 (the class is reached through the delegate callback of a PHPickerViewController, which delivers results only where the picker exists; a program that reaches it has the PhotosUI framework of iOS 14 and newer or the class of the Backports library's PHPickerResult14 source, and that framework is weak-linked in packages/s/swift-runtime/xmake.lua)",
     },
     ["libswiftUIKit.dylib"] = {
         ["_NSURLThumbnailDictionaryKey"] = "stdlib/public/Darwin/UIKit/UIKit_FoundationExtensions.swift.gyb:82 @ revenant-ios/swift 2747f783c253 (patched/swift-5.2.5-RELEASE)",
         ["_UIContentSizeCategoryCompareToCategory"] = "stdlib/public/Darwin/UIKit/UIKit.swift:372 @ revenant-ios/swift 2747f783c253 (patched/swift-5.2.5-RELEASE)",
         ["_OBJC_CLASS_$_UIFontMetrics"] = "stdlib/public/Darwin/UIKit/UIKit.swift:357 @ revenant-ios/swift 2747f783c253 (patched/swift-5.2.5-RELEASE)",
-        ["_OBJC_CLASS_$_UIPointerShape"] = "toolchain/src/swift-runtime/overlay/UIKit/RevenantUIKitOverlayShims.h (revenant_pointer_shape_class tests its address; UIKitPointer.swift reaches the class only through the helpers, which call it only when that test passes)",
+        ["_OBJC_CLASS_$_UIPointerShape"] = "src/swift-runtime/overlay/UIKit/RevenantUIKitOverlayShims.h (revenant_pointer_shape_class tests its address; UIKitPointer.swift reaches the class only through the helpers, which call it only when that test passes)",
         ["_UIContentSizeCategoryIsAccessibilityCategory"] = "stdlib/public/Darwin/UIKit/UIKit.swift:367 @ revenant-ios/swift 2747f783c253 (patched/swift-5.2.5-RELEASE)",
     },
     ["TelegramUIFramework"] = {
         ["_UIMenuAutoFill"] = "submodules/TelegramUI/Components/Wallet/WalletSendScreen/Sources/WalletSendAmountField.swift:243-244 @ telegram-build (builder.remove(menu: .autoFill) inside #available(iOS 17.0, *))",
     },
     ["libswiftos.dylib"] = {
-        ["_revenant_os_log_named"] = "toolchain/src/swift-runtime/overlay/os/RevenantOSOverlayShims.h (revenant_os_log_linked tests its address; os.swift calls it only when that test passes)",
-        ["_revenant_os_log_send"] = "toolchain/src/swift-runtime/overlay/os/RevenantOSOverlayShims.h (revenant_os_log_linked tests its address; os.swift calls it only when that test passes)",
-        ["_revenant_os_log_type_enabled"] = "toolchain/src/swift-runtime/overlay/os/RevenantOSOverlayShims.h (revenant_os_log_linked tests its address; os.swift calls it only when that test passes)",
+        ["_revenant_os_log_named"] = "src/swift-runtime/overlay/os/RevenantOSOverlayShims.h (revenant_os_log_linked tests its address; os.swift calls it only when that test passes)",
+        ["_revenant_os_log_send"] = "src/swift-runtime/overlay/os/RevenantOSOverlayShims.h (revenant_os_log_linked tests its address; os.swift calls it only when that test passes)",
+        ["_revenant_os_log_type_enabled"] = "src/swift-runtime/overlay/os/RevenantOSOverlayShims.h (revenant_os_log_linked tests its address; os.swift calls it only when that test passes)",
     },
 }
 

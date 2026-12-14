@@ -29,14 +29,14 @@ The `thread_local` probe is `toolchain_device/swift_cxx_thread_local_test`. arm6
 
 ## Supported surface
 
-`toolchain/tests/swift_cxx/std/main.swift` compiles and links for armv7 iOS 6.0 and covers:
+`tests/swift_cxx/std/main.swift` compiles and links for armv7 iOS 6.0 and covers:
 
 - `std::string` to `String` and back (`String(cxxText)`, `std.string("...")`).
 - Functions returning `std::string`, `std::vector<std::string>` (iterated with `for ... in`), `std::optional<int>`
   (`hasValue`), `std::map` and `std::unordered_map` (`size()`, subscript).
 - `std::shared_ptr<T>` (`pointee`) and C++ classes with member functions.
 - `std::function<int(int)>` returned from C++ and called from Swift, and passed back into C++.
-- `thread_local` static members of a class template in a C++ header (`toolchain/tests/swift_cxx/thread_local`), compiled
+- `thread_local` static members of a class template in a C++ header (`tests/swift_cxx/thread_local`), compiled
   with the consumer flags on the patched compiler; the device run is pending.
 
 ## Not supported
@@ -69,7 +69,7 @@ shared clang module cache lets one compiler reuse modules the other has built.
 Compilers: the `swift` package without and with the emulated TLS commit of the
 [llvm-project fork](https://github.com/revenant-ios/llvm-project).
 
-| Compiler | `-femulated-tls` | Class template `Tls<int>::value` (`toolchain/tests/swift_cxx/thread_local`) | Plain struct `S::v` |
+| Compiler | `-femulated-tls` | Class template `Tls<int>::value` (`tests/swift_cxx/thread_local`) | Plain struct `S::v` |
 | --- | --- | --- | --- |
 | Without the patch | without | refused: `thread-local storage is not supported for the current target` | refused, same error |
 | Without the patch | with | refused, same error | refused, same error |
@@ -100,7 +100,7 @@ The commit "Import C++ operator- with the type's difference_type result" of the
 [swift fork](https://github.com/revenant-ios/swift) makes `importFunctionReturnType` import an `operator-` result as the
 `difference_type` typedef of its first parameter's record when the canonical types match. Targets whose `difference_type`
 already imports as `Int` do not change. It sits on the tag `swift-6.4.0-RELEASE`. Its verification is the
-compiler build and the `std` probe in `toolchain/tests/swift_cxx/std` (the `std::vector<std::string>` lines).
+compiler build and the `std` probe in `tests/swift_cxx/std` (the `std::vector<std::string>` lines).
 
 ## Open items
 
@@ -112,8 +112,8 @@ compiler build and the `std` probe in `toolchain/tests/swift_cxx/std` (the `std:
 
 ## Tests
 
-Both tests live in the device group with `swift_test` and share `toolchain/tests/addon/swift_cxx.lua`. Each compiles its
-fixture (`toolchain/tests/swift_cxx/std` or `thread_local`) through `swift.runtime_flags`, which adds the interop mode for
+Both tests live in the device group with `swift_test` and share `tests/addon/swift_cxx.lua`. Each compiles its
+fixture (`tests/swift_cxx/std` or `thread_local`) through `swift.runtime_flags`, which adds the interop mode for
 `cxx_headers`, links it against the installed `swift-runtime` and `libcxx`, and checks the minimum version, the libraries
 it must load, and the dyld imports for iOS 6.0. The `thread_local` fixture is a class template (`Tls<int>`).
 `swift_cxx_thread_local_test` also checks that the binary imports `___emutls_get_address` and not `__tlv_bootstrap`, that

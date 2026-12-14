@@ -67,7 +67,7 @@ function install(package, opt)
         raise("%s names no iPhoneOS SDK: the apple-ios include gives every wrapper its SDK through add_requireconfs", package:name())
     end
     local root, includes = reach(project, opt.root, opt.includes)
-    local lines = preamble(package, {toolchain = path.join(root, "toolchain")})
+    local lines = preamble(package, {toolchain = path.join(root)})
     for _, folder in ipairs(includes) do
         table.insert(lines, "includes(\"" .. folder .. "\")")
     end
