@@ -5,7 +5,7 @@ package("toolchain")
     set_license("MIT")
 
     add_urls("https://github.com/revenant-ios/toolchain.git")
-    add_versions("fc4e20cf75a297ba6f85f9f501ad95d08ca73427", "fc4e20cf75a297ba6f85f9f501ad95d08ca73427")
+    add_versions("d5807edd44be56b1f9a91d5d881b80d27db15b48", "d5807edd44be56b1f9a91d5d881b80d27db15b48")
 
     on_install(function (package)
         os.cp("*", package:installdir())
