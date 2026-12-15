@@ -1,6 +1,12 @@
 local timing = import("timing", {rootdir = os.scriptdir(), anonymous = true})
 local data = import("data", {rootdir = path.join(os.scriptdir(), ".."), anonymous = true})
 
+local TOOLCHAIN = path.directory(path.directory(path.directory(os.scriptdir())))
+
+function nested_environment()
+    return {REVENANT_TOOLCHAIN = TOOLCHAIN}
+end
+
 local function built_library(project, name)
     local found = {}
     for _, extension in ipairs({"dylib", "a"}) do
@@ -76,7 +82,7 @@ function install(package, opt)
     io.writefile(path.join(project, "xmake.lua"), table.concat(lines, "\n"))
     local label = package:name() .. " (" .. #opt.targets .. " targets)"
     timing.run("wrapper " .. label .. ": configure", function ()
-        os.vrunv(os.programfile(), {"f", "-P", project, "-p", "iphoneos", "-a", package:arch(), "-m", "release", "-y"}, {curdir = project})
+        os.vrunv(os.programfile(), {"f", "-P", project, "-p", "iphoneos", "-a", package:arch(), "-m", "release", "-y"}, {curdir = project, envs = nested_environment()})
     end)
     timing.run("wrapper " .. label .. ": build", function ()
         os.vrunv(os.programfile(), table.join({"build", "-P", project, "-y"}, opt.targets), {curdir = project, envs = {REVENANT_RELEASE = "1"}})
