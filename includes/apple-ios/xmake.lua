@@ -26,7 +26,7 @@ local minimum = get_config("apple_minimum")
 includes(path.join(os.scriptdir(), "..", "..", "modules", "revenant", "apple", "firmware_pins.lua"))
 if minimum then
     if not compat_only then
-        require_firmware(get_config("arch"), import("revenant.apple.architectures", {anonymous = true}).slice_deployment(get_config("arch"), minimum))
+        require_firmware(get_config("arch"), slice_release(get_config("arch"), minimum))
     end
 end
 
