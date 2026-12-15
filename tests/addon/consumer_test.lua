@@ -9,6 +9,7 @@ function failures(opt)
         'set_project("consumer")',
         'includes("' .. path.join(opt.toolchain, "includes", "toolchain") .. '")',
         'includes("' .. path.join(opt.toolchain, "includes", "apple-ios") .. '")',
+        'if revenant_toolchain_root() ~= "' .. path.absolute(opt.toolchain) .. '" then os.raise("the toolchain entry names another root") end',
         'set_config("apple_minimum", "6.0")',
         'set_allowedplats("iphoneos")',
         'set_allowedarchs("iphoneos|armv7")',
