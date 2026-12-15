@@ -1,11 +1,11 @@
 package("swift")
     set_kind("toolchain")
     set_homepage("https://github.com/revenant-ios/swift")
-    set_description("The Swift compiler of a release, built from the patched branch of revenant-ios/swift with the changes an iOS older than the compiler's own minimum needs: the frontend takes a Swift runtime the program carries, the driver stops refusing those releases, and availability is checked against -availability-target-version; with the sources the runtime is built from and the regular expression sources")
+    set_description("The Swift compiler of a release, built from the patched branch of revenant-ios/swift with the changes an iOS older than the compiler's own minimum needs: the frontend takes a Swift runtime the program carries, the driver stops refusing those releases, and availability is checked against -availability-target-version; with the sources the runtime is built from, the regular expression sources and the legacy type layouts of the armv7 runtime")
     set_license("Apache-2.0 WITH Swift-exception")
 
-    add_urls("https://github.com/revenant-ios/swift/releases/download/swift-6.4.0-RELEASE-eff87f4-macos-arm64/swift-6.4.0-RELEASE-eff87f4-macos-arm64.tar.xz")
-    add_versions("6.4.0", "444653d639f6fecfbada92d239ab4f4c2aff7f94a4e6ae674b5e814e33f23b89")
+    add_urls("https://github.com/revenant-ios/swift/releases/download/swift-6.4.0-RELEASE-5f3bf87-macos-arm64/swift-6.4.0-RELEASE-5f3bf87-macos-arm64.tar.xz")
+    add_versions("6.4.0", "e891e74e85bc67c2561e406ead1a91f8df1a3e92cd465f06d357a2b391af12b9")
 
     on_install("@macosx|arm64", function (package)
         os.vcp("*", package:installdir(), {symlink = true})
@@ -17,6 +17,10 @@ package("swift")
         assert(version:find(release, 1, true), "swiftc of the swift package reports " .. version)
         local source = package:installdir("share", "swift-source")
         assert(os.isfile(path.join(source, "stdlib", "public", "core", "CMakeLists.txt")))
+        for _, architecture in ipairs({"armv7", "armv7s", "arm64", "arm64e"}) do
+            assert(os.isfile(path.join(source, "stdlib", "toolchain", "legacy_layouts", "iphoneos", "layouts-" .. architecture .. ".yaml")),
+                   "the swift package has no legacy type layouts for " .. architecture)
+        end
         assert(os.isdir(path.join(package:installdir("share", "swift-experimental-string-processing", "Sources"), "_RegexParser")),
                "the regular expression sources are not beside the release's, and a runtime built from these would have no Regex")
 

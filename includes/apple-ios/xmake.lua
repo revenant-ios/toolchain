@@ -23,19 +23,11 @@ add_requireconfs("**.pkgconf", {system = false})
 
 local minimum = get_config("apple_minimum")
 
-includes(path.join(os.scriptdir(), "..", "..", "modules", "revenant", "apple", "slices.lua"))
-if minimum then
-    local declared = minimum
-    local other
-    minimum, other = slice_minimum(get_config("arch"), declared, os.getenv("REVENANT_SLICES"))
-    if minimum ~= declared then
-        print("note: the %s slice is built for iOS %s, the first release an %s device runs; apple_minimum %s holds for the %s slice", get_config("arch"), minimum, get_config("arch"), declared, other)
-    end
-end
-
 includes(path.join(os.scriptdir(), "..", "..", "modules", "revenant", "apple", "firmware_pins.lua"))
-if minimum and not compat_only then
-    require_firmware(get_config("arch"), minimum)
+if minimum then
+    if not compat_only then
+        require_firmware(get_config("arch"), slice_release(get_config("arch"), minimum))
+    end
 end
 
 if minimum then
