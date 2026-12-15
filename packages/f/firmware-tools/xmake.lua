@@ -8,7 +8,7 @@ package("firmware-tools")
     add_versions("2026.12.14", "17fa8644bf3d43dd561c0941c969160454d8a053")
 
     on_install("@macosx", function (package)
-        local project = package:sourcedir()
+        local project = os.curdir()
         os.vcp(path.join(project, "LICENSES", "MIT.txt"), package:installdir("licenses"))
         os.vrunv(os.programfile(), {"f", "-P", project, "-m", "release", "-y"})
         os.vrunv(os.programfile(), {"build", "-P", project, "-y"})
