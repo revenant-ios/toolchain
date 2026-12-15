@@ -1,6 +1,6 @@
 # The toolchain
 
-Builds applications and tweaks for legacy Apple platforms with [xmake](https://xmake.io): armv6 from iPhone OS 2.0 to 4.2.1, armv7 from 3.0, armv7s from iOS 6 and arm64 from iOS 7. The compiler is clang from the `llvm` package, so no Xcode is needed. The toolchain is an xmake addon, `revenant`, with the `apple-ios` toolchain, target rules, checks and verbs, and a package repository with the SDK, linker, signer and shared libraries. It is consumed by revenant and by the applications that build on it.
+Builds applications and tweaks for legacy Apple platforms with [xmake](https://xmake.io): armv6 from iPhone OS 2.0 to 4.2.1, armv7 from 3.0, armv7s from iOS 6 and arm64 from iOS 7. The compiler is clang from the `llvm` package, so no Xcode is needed. The toolchain is an xmake addon, `revenant`, with the `apple-ios` toolchain, target rules, checks and verbs, and a package repository with the SDK, linker, signer and shared libraries. It is consumed by revenant and by the applications that build on it. Its package repository is registered by url on branch `main` because xmake 3.1.3 cannot register a commit, so the first `xmake-requires.lock` of a consumer takes the branch tip, and a committed lock then pins its commit.
 
 ## In three commands
 
