@@ -4,8 +4,8 @@ package("swift")
     set_description("The Swift compiler of a release, built from the patched branch of revenant-ios/swift with the changes an iOS older than the compiler's own minimum needs: the frontend takes a Swift runtime the program carries, the driver stops refusing those releases, and availability is checked against -availability-target-version; with the sources the runtime is built from, the regular expression sources and the legacy type layouts of the armv7 runtime")
     set_license("Apache-2.0 WITH Swift-exception")
 
-    add_urls("https://github.com/revenant-ios/swift/releases/download/swift-6.4.0-RELEASE-5f3bf87-macos-arm64/swift-6.4.0-RELEASE-5f3bf87-macos-arm64.tar.xz")
-    add_versions("6.4.0", "e891e74e85bc67c2561e406ead1a91f8df1a3e92cd465f06d357a2b391af12b9")
+    add_urls("https://github.com/revenant-ios/swift/releases/download/swift-6.4.0-RELEASE-6db9ed1-macos-arm64/swift-6.4.0-RELEASE-6db9ed1-macos-arm64.tar.xz")
+    add_versions("6.4.0", "c001255f19c862edfad5c1efa4a17267fbff3e1b06c1c4a8c809897bcb527d63")
 
     on_install("@macosx|arm64", function (package)
         os.vcp("*", package:installdir(), {symlink = true})
