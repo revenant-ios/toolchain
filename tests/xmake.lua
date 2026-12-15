@@ -7,7 +7,7 @@ add_requires("toolchain@llvm 21.1.6", {alias = "llvm"})
 add_requires("toolchain@cctools-lipo 1030.6.3", {alias = "lipo", system = false})
 add_requires("toolchain@cctools-strip 1030.6.3", {alias = "strip", system = false})
 
-local light = {"assets_extract_test", "availability_minimum_test", "cache_test", "ccache_identity_test", "check_imports_test", "compile_metal_test", "consumer_test", "install_failure_test", "isolation_test", "link_declarations_test", "nested_project_test", "package_load_test", "release_version_test", "sdk_identity_test", "wrapper_test", "universal_runtime_test"}
+local light = {"assets_extract_test", "availability_minimum_test", "backport_package_test", "cache_test", "ccache_identity_test", "check_imports_test", "compile_metal_test", "consumer_test", "install_failure_test", "isolation_test", "link_declarations_test", "nested_project_test", "package_load_test", "release_version_test", "sdk_identity_test", "wrapper_test", "universal_runtime_test"}
 
 local packaged = {"atomics_test", "availability_slices_test", "blocks_test", "debian_test", "headerpad_test", "lowered_link_test", "macho_test", "objc_bool_test", "objc_test",
                   "order_file_test", "overlay_stubs_test", "platform_libraries_test", "rebind_test", "thumb_sectdiff_test", "tls_test", "weak_test"}
