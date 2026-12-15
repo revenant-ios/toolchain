@@ -33,6 +33,13 @@ function pinned_firmware(architecture, release)
     return chosen and chosen.version
 end
 
+function slice_release(architecture, declared)
+    if architecture == "armv7" then
+        return "6.0"
+    end
+    return declared
+end
+
 function firmware_alias(architecture, release)
     return "iphoneos-firmware-" .. architecture .. "-" .. release
 end
