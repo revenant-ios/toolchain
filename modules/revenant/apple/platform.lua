@@ -497,7 +497,7 @@ function one_cxx_runtime(targets)
 end
 
 function backport_package(target, targets)
-    if #backport_targets(target) == 0 then
+    if #selected_backports({target}) == 0 then
         return nil
     end
     return backports_deb(target, targets)
