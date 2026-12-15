@@ -11,5 +11,9 @@ package("toolchain")
     add_versions("cee8755d92004c267c09e038d822d028135c04b4", "cee8755d92004c267c09e038d822d028135c04b4")
 
     on_install(function (package)
-        os.cp("*", package:installdir())
+        for _, entry in ipairs(os.filedirs("*")) do
+            if path.filename(entry) ~= "addons" then
+                os.cp(entry, package:installdir())
+            end
+        end
     end)
