@@ -110,7 +110,7 @@ function install(package, configs, opt)
                   "-DBUILD_SHARED_LIBS=" .. (package:config("shared") and "ON" or "OFF"),
                   "-DCMAKE_MACOSX_BUNDLE=OFF"}
     table.join2(argv, configs or {})
-    local envs = {SOURCE_DATE_EPOCH = opt.source_date_epoch or "0", IPHONEOS_DEPLOYMENT_TARGET = toolchain(package):config("deployment")}
+    local envs = table.join(toolchain(package):runenvs() or {}, {SOURCE_DATE_EPOCH = opt.source_date_epoch or "0", IPHONEOS_DEPLOYMENT_TARGET = toolchain(package):config("deployment")})
     os.vrunv(cmake.program, argv, {envs = envs})
     local parallel = import("parallel", {rootdir = path.directory(os.scriptdir()), anonymous = true})
     os.vrunv(cmake.program, table.join({"--build", builddir}, parallel.cmake_ninja(), opt.targets and table.join({"--target"}, opt.targets) or {}), {envs = envs})

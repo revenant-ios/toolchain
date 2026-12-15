@@ -1,4 +1,5 @@
 import("lib.detect.find_tool")
+import("core.tool.toolchain")
 import("fixtures")
 
 local SOURCE = "int aes_probe(int key) { return key * 3 + 1; }\n"
@@ -28,13 +29,15 @@ local function stats(ccache, cache)
     return values
 end
 
+local function hits(values)
+    return values.direct_cache_hit + values.preprocessed_cache_hit
+end
+
 local function compile(ccache, cache, folder, clang, check)
-    local before = stats(ccache, cache)
+    local before = hits(stats(ccache, cache))
     os.iorunv(ccache, {clang, "-c", "aes.c", "-o", clang .. ".o"}, {curdir = folder,
         envs = {CCACHE_DIR = cache, CCACHE_COMPILERCHECK = check}})
-    local after = stats(ccache, cache)
-    local hits = (after.direct_cache_hit + after.preprocessed_cache_hit) - (before.direct_cache_hit + before.preprocessed_cache_hit)
-    return hits > 0
+    return hits(stats(ccache, cache)) > before
 end
 
 function failures(opt)
@@ -57,10 +60,28 @@ function failures(opt)
         table.insert(found, "control: with compiler_check=content two installs with identical driver bytes do not share an object, so the test does not reproduce the collision")
     end
 
+    local first_check = identity.compilercheck(first)
+    local second_check = identity.compilercheck(second)
+    if not first_check:startswith("string:clang version 21.1.6 (") or first_check == second_check then
+        table.insert(found, "the toolchain identity is not the version line of the release, or two releases have the same one: " .. first_check .. " / " .. second_check)
+    end
     local identified = path.join(folder, "identified-cache")
-    compile(ccache, identified, folder, first, identity.compilercheck())
-    if compile(ccache, identified, folder, second, identity.compilercheck()) then
+    compile(ccache, identified, folder, first, first_check)
+    if compile(ccache, identified, folder, second, second_check) then
         table.insert(found, "two llvm installs with different versions share a ccache object once the toolchain sets " .. identity.variable())
+    end
+
+    if os.getenv(identity.variable()) then
+        table.insert(found, identity.variable() .. " is set in the xmake process, so every compile of the run gets it, not only the apple-ios toolchain's")
+    end
+    local host = toolchain.load("clang", {plat = "macosx", arch = os.arch()})
+    if not host or not host:check() then
+        table.insert(found, "the host clang toolchain does not load, so the check of its environment cannot run")
+    else
+        host:load()
+        if (host:runenvs() or {})[identity.variable()] then
+            table.insert(found, "a host toolchain compile in the same xmake run gets " .. identity.variable() .. ", which is the apple-ios toolchain's identity")
+        end
     end
 
     os.tryrm(folder)
