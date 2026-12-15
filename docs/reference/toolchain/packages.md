@@ -12,7 +12,6 @@ These run on the build machine. Only the compiler runtimes reach the device.
 | --- | --- | --- |
 | `llvm` | clang 21.1.6 | the compilers and the runtime that every architecture is built with, without Xcode; the release archive of revenant-ios/llvm-project, downloaded and not built here |
 | `swift` | 6.4.0 | the Swift compiler, built from the sources of its own tag |
-| `swift-bootstrap` | 6.4.0 | the swift.org release that builds the compiler, cut to the driver and frontend |
 | `swift-syntax` | | the SwiftSyntax library for a port's macro plugin |
 | `ld64` | 956.6 | the linker, from the `revenant-ios/cctools-port` archive with libtapi, built on the machine; reads `LLVM_PREFIX` |
 | `cctools-strip` | 1030.6.3 | Apple's `strip`, from the `revenant-ios/cctools-port` archive at its own commit, for linked images: it does not strip object files, which it would hand to an `ld` the package does not carry. It signs nothing: the signature cctools-port adds with a `codesign` from `PATH` is patched out. `bazel-toolchain` gives it to Bazel's `strip` action |
