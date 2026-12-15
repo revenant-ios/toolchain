@@ -69,6 +69,8 @@ toolchain("apple-ios")
         toolchain:config_set("sdkdir", found.sdk)
         toolchain:config_set("deployment", minimum)
         toolchain:add("runenvs", "IPHONEOS_DEPLOYMENT_TARGET", minimum)
+        local ccache = import("revenant.apple.ccache")
+        toolchain:add("runenvs", ccache.variable(), ccache.compilercheck(found.clang))
         local target = table.join({"-target", toolchain:arch() .. "-apple-ios", "-miphoneos-version-min=" .. minimum, "-isysroot", found.sdk},
                                   found.linker and {"-mlinker-version=" .. toolchain:config("ld64")} or {})
         local emulated_tls = import("revenant.apple.architectures").emulated_tls(toolchain:arch(), minimum)
