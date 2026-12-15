@@ -71,7 +71,7 @@ the linker, signer and SDK stubs do not.
 
 | Component | Version | License | Package |
 | --- | --- | --- | --- |
-| Swift compiler | 6.4.0 | Apache-2.0 WITH Swift-exception | `packages/s/swift`, `packages/s/swift-bootstrap` |
+| Swift compiler | 6.4.0 | Apache-2.0 WITH Swift-exception | `packages/s/swift` |
 | LLVM / clang | 21.1.6 | Apache-2.0 WITH LLVM-exception | `packages/l/llvm` (the release archive of revenant-ios/llvm-project) |
 | ld64, from cctools-port (with apple-libtapi to read the SDK's `.tbd` stubs) | 956.6 | APSL-2.0; libtapi is Apache-2.0 WITH LLVM-exception plus NCSA | `packages/l/ld64` |
 | strip, from cctools-port | 1030.6.3 | APSL-2.0 | `packages/c/cctools-strip` |
