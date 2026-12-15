@@ -25,7 +25,7 @@ end
 
 function failures(opt)
     local found = {}
-    local root = path.directory(opt.toolchain)
+    local root = opt.toolchain
 
     local architectures = import("apple.architectures", {rootdir = opt.modules, anonymous = true})
     if architectures.package_deployment(fixture_package("armv7", "6.0")) ~= "6.0" then
