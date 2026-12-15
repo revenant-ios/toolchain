@@ -31,6 +31,9 @@ toolchain("apple-ios")
 
     on_check(function (toolchain)
         local found = parts(toolchain, import("core.project.project"), import("revenant.apple.sdk"), import("revenant.apple.located").check_tools)
+        if found.clang then
+            toolchain:config_set("ccache_identity", import("revenant.apple.ccache").compilercheck(found.clang))
+        end
         if not toolchain:config("minimum") or not (found.clang or found.absent.llvm) then
             return false
         end
@@ -70,7 +73,7 @@ toolchain("apple-ios")
         toolchain:config_set("deployment", minimum)
         toolchain:add("runenvs", "IPHONEOS_DEPLOYMENT_TARGET", minimum)
         local ccache = import("revenant.apple.ccache")
-        toolchain:add("runenvs", ccache.variable(), ccache.compilercheck(found.clang))
+        toolchain:add("runenvs", ccache.variable(), toolchain:config("ccache_identity"))
         local target = table.join({"-target", toolchain:arch() .. "-apple-ios", "-miphoneos-version-min=" .. minimum, "-isysroot", found.sdk},
                                   found.linker and {"-mlinker-version=" .. toolchain:config("ld64")} or {})
         local emulated_tls = import("revenant.apple.architectures").emulated_tls(toolchain:arch(), minimum)
