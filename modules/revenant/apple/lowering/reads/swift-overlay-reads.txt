@@ -4,7 +4,6 @@ name applyingTransform
 name backgroundSessionInUseByAnotherProcess
 name backgroundSessionRequiresSharedContainer
 name backgroundSessionWasDisconnected
-name backgroundTaskCancelledReason
 name canLoadObject
 name coderReadCorrupt
 name coderReadCorruptError
@@ -13,7 +12,6 @@ name coderValueNotFoundError
 name decodeDecodable
 name decodeTopLevelDecodable
 name decodeTopLevelObject
-name downloadTaskResumeData
 name encodeEncodable
 name fileProtection
 name fileType
@@ -31,7 +29,6 @@ name localizedLowercase
 name localizedStandardContains
 name localizedStandardRange
 name localizedUppercase
-name networkUnavailableReason
 name persistentTrackID
 name presentationTimeStamp
 name propertyListWriteInvalid
@@ -145,8 +142,14 @@ name ubiquitousFileUbiquityServerNotAvailable
 name ubiquitousFileUnavailable
 name ubiquitousFileUnavailableError
 name ubiquitousItemContainerDisplayName
+name ubiquitousItemDownloadRequested
 name ubiquitousItemDownloadingError
+name ubiquitousItemIsShared
+name ubiquitousItemUploadingError
+name ubiquitousSharedItemCurrentUserPermissions
+name ubiquitousSharedItemCurrentUserRole
 name ubiquitousSharedItemMostRecentEditorNameComponents
+name ubiquitousSharedItemOwnerNameComponents
 name unarchiveTopLevelObjectWithData
 name unarchivedObject
 name userActivityConnectionUnavailable
