@@ -16,22 +16,6 @@ public func bare() -> Int {
 local UMBRELLA = "#import <Foundation/Foundation.h>\n"
 local FLAT = "int probeValue(void);\n"
 
-local function newest(pattern)
-    local best
-    for _, file in ipairs(os.files(pattern)) do
-        if not best or os.mtime(file) > os.mtime(best) then
-            best = file
-        end
-    end
-    return best
-end
-
-local function runtime()
-    local packages = path.join(os.getenv("XMAKE_GLOBALDIR"), ".xmake", "packages")
-    local library = newest(path.join(packages, "s", "swift-runtime", "6.4.0", "*", "lib", "swift", "iphoneos", "libswiftDispatch.dylib"))
-    return library and path.directory(path.directory(library))
-end
-
 local function compile(folder, opt, resources, name, source, header, umbrella, underlying)
     local work = path.join(folder, name)
     os.mkdir(work)
@@ -53,7 +37,7 @@ end
 
 function failures(opt)
     local found = {}
-    local resources = runtime()
+    local resources = fixtures.swift_runtime()
     if not resources then
         table.insert(found, "swift-runtime must be installed for iphoneos before this test runs; configure with "
                             .. "xmake f -p iphoneos -a armv7, then require revenant@swift-runtime")
