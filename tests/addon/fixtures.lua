@@ -62,6 +62,21 @@ function scratch()
     return import("revenant.workspace", {anonymous = true}).fresh("tests")
 end
 
+function published(folder, checkout)
+    local origin = path.join(folder, "published")
+    os.mkdir(origin)
+    for _, file in ipairs(os.iorunv("git", {"-C", checkout, "ls-files", "--cached", "--others", "--exclude-standard"}):split("\n", {plain = true})) do
+        if os.isfile(path.join(checkout, file)) then
+            os.cp(path.join(checkout, file), path.join(origin, file))
+        end
+    end
+    os.runv("git", {"init", "--quiet", "--initial-branch=main"}, {curdir = origin})
+    os.runv("git", {"add", "--all"}, {curdir = origin})
+    os.runv("git", {"-c", "user.name=tests", "-c", "user.email=tests@localhost", "-c", "commit.gpgsign=false", "commit", "--quiet", "--message", "checkout"}, {curdir = origin})
+    return {GIT_CONFIG_COUNT = "1", GIT_CONFIG_KEY_0 = "url.file://" .. origin .. ".insteadOf",
+            GIT_CONFIG_VALUE_0 = "https://github.com/revenant-ios/toolchain.git"}
+end
+
 function owner_loop(pidfile, name)
     os.execv("/bin/sh", {"-c", "echo $$ > \"$1\"; while kill -0 \"$2\" 2>/dev/null; do sleep 1; done", name, pidfile, tostring(os.getpid())}, {detach = true})
     for _ = 1, 100 do

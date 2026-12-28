@@ -31,13 +31,14 @@ function failures(opt)
         'target_end()',
         ""}, "\n"))
     local log = path.join(folder, "build.log")
+    local published = fixtures.published(folder, opt.toolchain)
     local ran = os.execv(os.programfile(), {"f", "-y", "-P", project, "-p", "iphoneos", "-a", "armv7"},
-                         {try = true, curdir = project, stdout = log, stderr = log})
+                         {try = true, curdir = project, stdout = log, stderr = log, envs = published})
     if ran ~= 0 then
         table.insert(found, "xmake f for a consumer of 16 Objective-C files failed: " .. (io.readfile(log):match("error:[^\n]*") or "no error line"))
     else
         ran = os.execv(os.programfile(), {"build", "-v", "-y", "-P", project, "consumer"},
-                       {try = true, curdir = project, stdout = log, stderr = log})
+                       {try = true, curdir = project, stdout = log, stderr = log, envs = published})
         local text = io.readfile(log)
         local compiled = 0
         for line in text:gmatch("[^\n]+") do
