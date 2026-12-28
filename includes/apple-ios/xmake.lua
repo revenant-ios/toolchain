@@ -5,7 +5,7 @@ for _, name in ipairs({"apple-compat", "swift-crypto", "swift-embedded"}) do
     add_requireconfs(name, {configs = {apple_sdk = sdk.version}})
     add_requireconfs("**." .. name, {configs = {apple_sdk = sdk.version}})
 end
-local ld64 = {name = "ld64", version = "956.6"}
+local ld64 = {name = "ld64", version = "956.6.1"}
 local ldid = {name = "ldid", version = "2.1.5-procursus7+23.gaf86971"}
 local llvm = {name = "llvm", version = "21.1.6"}
 

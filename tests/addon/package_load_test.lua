@@ -38,11 +38,11 @@ function failures(opt)
     local present = path.join(folder, "present")
     os.mkdir(path.join(present, "bin"))
     io.writefile(path.join(present, "bin", "ld"), "")
-    local toolchain = {config = function (_, name) return name == "ld64" and "956.6" or nil end}
+    local toolchain = {config = function (_, name) return name == "ld64" and "956.6.1" or nil end}
     local absent_package = {installdir = function () return missing end}
     local present_package = {installdir = function () return present end}
     local _, absent = located.check_tools(toolchain, {ld64 = absent_package})
-    if absent.ld64 ~= "956.6" then
+    if absent.ld64 ~= "956.6.1" then
         table.insert(found, "a tool package whose install folder has no tool binary is absent, not found")
     end
     local tools = located.check_tools(toolchain, {ld64 = present_package})

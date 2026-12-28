@@ -5,10 +5,10 @@ package("ld64")
     set_license("APSL-2.0")
 
     add_urls("https://github.com/revenant-ios/cctools-port/archive/$(version).tar.gz", {version = function (version)
-        return ({["956.6"] = "efaeecc363ae43f311c0b381bf3e56e2628fefd5"})[tostring(version)]
+        return ({["956.6.1"] = "169a6206cc27723c3b453e88785c50a1201b082b"})[tostring(version)]
     end})
-    add_versions("956.6", "068b3e05ddb3b27a04968fea25cdaff5a5dcf9dbc14fd47b38c33f65e3be8f7a")
-    add_resources("956.6", "libtapi",
+    add_versions("956.6.1", "0425b5f57d9c4ebd820e3952da6433eb8e6b80efd69d467922bac06dc8fe4e23")
+    add_resources("956.6.1", "libtapi",
                   "https://github.com/revenant-ios/apple-libtapi/archive/ce18db71fff24180f7baad669d4f78b7b29d360b.tar.gz",
                   "906b4f2eb845436b3ad966d53432d5f5456eb7104f07225e897a87bcc5274b5a")
     add_deps("cmake", "ninja", {kind = "binary"})
