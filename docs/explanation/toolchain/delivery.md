@@ -28,6 +28,8 @@ The default build system, swift-build, is not used: it does not take the armv7 t
 
 An application declares its real minimum (`apple_minimum`), and both of its slices are checked against it: the application's code and the SDK's headers see the APIs of that release, with ordinary `#available` checks above it. Clang takes it as `-mavailability-target-version=<minimum>` and Swift as `-availability-target-version <minimum>`. The deployment target stays per slice: arm64 at the minimum, `arm64-apple-ios<minimum>`, and armv7 at `armv7-apple-ios6.0`, the loader format of iOS 6 that revenant's armv7 devices run.
 
+A library of the platform itself, such as revenant's SwiftUI, ships in the release the SDK describes, as Apple's does, so it sets `apple.platform_library` and its Swift is checked against the SDK's release. The backports it links carry the APIs iOS 6 lacks, and the import check of the program that links it refuses a symbol that nothing provides.
+
 An application that declares a minimum above the revenant version (the SDK, 26.2 today) is built as arm64 only: the armv7 slice is not built, and the build says so. The application's `Info.plist` gets `MinimumOSVersion` set to its real minimum, and `UIRequiredDeviceCapabilities` naming the one slice it carries; a universal application has none.
 
 ## Bazel: a toolchain repository
