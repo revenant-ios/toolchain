@@ -87,7 +87,7 @@ function failures(opt)
         table.insert(found, "the wrapper must put its cache in GIT_CEILING_DIRECTORIES, so git apply inside the cache does not find the checkout: got " .. ceiling)
     end
 
-    local data = import("data", {rootdir = opt.modules, anonymous = true})
+    local toolchain = path.absolute(opt.toolchain)
     local toolchain_dir = path.join(folder)
     local fake_toolchain = {config = function (_, key) return key == "deployment" and "6.0" or nil end}
     local function package_with(sdk)
@@ -117,7 +117,7 @@ function failures(opt)
         end
     end
     local default = table.concat(wrapper.preamble(package_with(nil)), "\n")
-    if not default:find("includes(\"" .. data.toolchain() .. "\")", 1, true) then
+    if not default:find("includes(\"" .. toolchain .. "\")", 1, true) then
         table.insert(found, "by default the preamble includes the toolchain it is loaded from: " .. default)
     end
     local generated = path.join(folder, "generated")
@@ -129,7 +129,7 @@ function failures(opt)
     for name in io.readfile(path.join(generated, "xmake.lua")):gmatch("includes%(\"([^\"]+)\"%)") do
         table.insert(included, name)
     end
-    local wanted = {data.toolchain(), path.join(data.toolchain(), "includes", "apple-ios"), path.join(generated, "revenant", "kits")}
+    local wanted = {toolchain, path.join(toolchain, "includes", "apple-ios"), path.join(generated, "revenant", "kits")}
     if table.concat(included, "\n") ~= table.concat(wanted, "\n") then
         table.insert(found, "the nested project of a package includes the toolchain and the folders the recipe names, never the whole checkout: " .. table.concat(included, " "))
     end
