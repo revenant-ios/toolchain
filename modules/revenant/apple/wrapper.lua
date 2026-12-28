@@ -1,10 +1,8 @@
 local timing = import("timing", {rootdir = os.scriptdir(), anonymous = true})
-local data = import("data", {rootdir = path.join(os.scriptdir(), ".."), anonymous = true})
-
-local TOOLCHAIN = path.directory(path.directory(path.directory(os.scriptdir())))
+local data = import("data", {rootdir = path.directory(os.scriptdir()), anonymous = true})
 
 function nested_environment()
-    return {REVENANT_TOOLCHAIN = TOOLCHAIN}
+    return {REVENANT_TOOLCHAIN = data.toolchain()}
 end
 
 local function built_library(project, name)
