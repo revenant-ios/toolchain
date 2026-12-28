@@ -120,6 +120,19 @@ function failures(opt)
     if not default:find("includes(\"" .. data.toolchain() .. "\")", 1, true) then
         table.insert(found, "by default the preamble includes the toolchain it is loaded from: " .. default)
     end
+    local generated = path.join(folder, "generated")
+    os.mkdir(generated)
+    local packaged = package_with("26.2")
+    packaged.arch = function () return "armv7" end
+    wrapper.write_project(packaged, generated, {root = checkout, includes = {path.join(checkout, "kits")}, lines = {"set_values(\"fixture\", \"1\")"}})
+    local included = {}
+    for name in io.readfile(path.join(generated, "xmake.lua")):gmatch("includes%(\"([^\"]+)\"%)") do
+        table.insert(included, name)
+    end
+    local wanted = {data.toolchain(), path.join(data.toolchain(), "includes", "apple-ios"), path.join(generated, "revenant", "kits")}
+    if table.concat(included, "\n") ~= table.concat(wanted, "\n") then
+        table.insert(found, "the nested project of a package includes the toolchain and the folders the recipe names, never the whole checkout: " .. table.concat(included, " "))
+    end
     os.tryrm(folder)
     return found
 end
