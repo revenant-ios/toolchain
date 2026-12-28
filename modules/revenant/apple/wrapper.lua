@@ -64,23 +64,27 @@ function preamble(package, opt)
     return lines
 end
 
-function install(package, opt)
-    local toolchain = assert(package:toolchains(), package:name() .. " is built with the apple-ios toolchain")[1]
-    toolchain:load()
-    local recipes = import("revenant.package_recipes", {anonymous = true})
-    local project = path.join(recipes.build_folder(package), package:name())
-    os.mkdir(project)
+function write_project(package, project, opt)
     if not package:config("apple_sdk") then
         raise("%s names no iPhoneOS SDK: the apple-ios include gives every wrapper its SDK through add_requireconfs", package:name())
     end
-    local root, includes = reach(project, opt.root, opt.includes)
-    local lines = preamble(package, {toolchain = path.join(root)})
+    local _, includes = reach(project, opt.root, opt.includes)
+    local lines = preamble(package)
     for _, folder in ipairs(includes) do
         table.insert(lines, "includes(\"" .. folder .. "\")")
     end
     table.join2(lines, opt.lines or {})
     table.join2(lines, {"set_defaultplat(\"iphoneos\")", "set_defaultarchs(\"iphoneos|" .. package:arch() .. "\")", ""})
     io.writefile(path.join(project, "xmake.lua"), table.concat(lines, "\n"))
+end
+
+function install(package, opt)
+    local toolchain = assert(package:toolchains(), package:name() .. " is built with the apple-ios toolchain")[1]
+    toolchain:load()
+    local recipes = import("revenant.package_recipes", {anonymous = true})
+    local project = path.join(recipes.build_folder(package), package:name())
+    os.mkdir(project)
+    write_project(package, project, opt)
     local label = package:name() .. " (" .. #opt.targets .. " targets)"
     timing.run("wrapper " .. label .. ": configure", function ()
         os.vrunv(os.programfile(), {"f", "-P", project, "-p", "iphoneos", "-a", package:arch(), "-m", "release", "-y"}, {curdir = project, envs = nested_environment()})
