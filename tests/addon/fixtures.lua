@@ -115,6 +115,17 @@ function runtime_resources()
     return newest and path.directory(path.directory(newest))
 end
 
+function swift_runtime()
+    local newest
+    for _, module in ipairs(os.dirs(path.join(os.getenv("XMAKE_GLOBALDIR"), ".xmake", "packages", "s", "swift-runtime", "*", "*",
+                                              "lib", "swift", "iphoneos", "Dispatch.swiftmodule"))) do
+        if not newest or os.mtime(module) > os.mtime(newest) then
+            newest = module
+        end
+    end
+    return newest and path.directory(path.directory(newest))
+end
+
 function empty_repository(folder)
     local main = path.join(folder, "main")
     if not os.isdir(main) then

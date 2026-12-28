@@ -166,7 +166,8 @@ end
 -- What every module compiled against the runtime takes, whatever builds it.
 function toolchain_flags(opt)
     local flags = {"-clang-target", triple(opt.architecture, opt.deployment), "-resource-dir", opt.resources,
-                   "-Xfrontend", "-current-swift-runtime", "-runtime-compatibility-version", "none"}
+                   "-Xfrontend", "-current-swift-runtime", "-runtime-compatibility-version", "none",
+                   "-Xfrontend", "-module-load-mode", "-Xfrontend", "only-serialized"}
     if opt.plugins then
         table.join2(flags, {"-plugin-path", opt.plugins})
     end

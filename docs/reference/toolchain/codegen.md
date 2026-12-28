@@ -17,6 +17,7 @@ are never times.
 | `-O` of Swift in the runtime and the stdlib | `-O -wmo`; the stdlib core also builds with `-enforce-exclusivity=unchecked` | `packages/s/swift-runtime/xmake.lua`, `modules/revenant/apple/swift.lua` |
 | Swift exclusivity, user code | checked (the default); `-enforce-exclusivity=unchecked` is set only for the stdlib build | `modules/revenant/apple/swift.lua` |
 | Swift whole-module | `-wmo` on every user Swift compile and on the stdlib | `modules/revenant/apple/swift.lua` (`compile_flags`, `runtime_flags`, `build_module`) |
+| Swift module loading | `-module-load-mode only-serialized` on every Swift compile against the runtime: a module comes from the runtime or a dependency, never from a `.swiftinterface` of the SDK. The SDK's interfaces declare a Foundation the runtime does not have whole yet, and mixing the two does not compile. The flag goes when the runtime's Foundation exports every symbol of the SDK's `Foundation.tbd` | `modules/revenant/apple/swift.lua` (`toolchain_flags`) |
 | Backports | `set_optimize("smallest")`, `-Os -fvisibility=hidden`, ARC on the Objective-C libraries | `frameworks/Backports/xmake.lua` |
 | Combine | `set_optimize("fastest")` for C and `-O` for Swift | `frameworks/Combine/xmake.lua`, `packages/c/combine/xmake.lua` |
 | WebKit | `faster` (`-O2`) and `smallest` per target; WebCore `-Oz` behind `WEBKIT_IOS6_SIZE_OPTIMIZED`; the interpreter `-O3` | `frameworks/WebKit/xmake.lua` |
