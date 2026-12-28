@@ -49,5 +49,19 @@ function failures(opt)
         table.insert(found, "a target that names no platform library must provide none")
     end
     os.tryrm(folder)
+    local function library(name, deps, marked)
+        return {name = function () return name end, is_shared = function () return true end, is_plat = function () return true end,
+                orderdeps = function () return deps end, targetfile = function () return "lib" .. name .. ".dylib" end,
+                values = function (_, key) return key == "revenant.library" and marked and "shared" or nil end}
+    end
+    local foundation = library("FoundationBackports", {}, true)
+    local maps = library("MapKitBackports", {foundation}, true)
+    local own = library("AppCore", {}, false)
+    local application = {name = function () return "App" end, pkg = function () end, values = function () end,
+                         orderdeps = function () return {own, foundation, maps} end}
+    local provided = table.concat(platform.provided_libraries(application), " ")
+    if provided ~= "libFoundationBackports.dylib libMapKitBackports.dylib" then
+        table.insert(found, "a program is checked with the platform libraries the same project builds, and not with the ones it carries itself: " .. provided)
+    end
     return found
 end
