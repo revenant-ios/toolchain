@@ -15,6 +15,7 @@ package("toolchain")
     add_versions("41f2d775e7d2591f9178bbcdaa9632e97d719062", "41f2d775e7d2591f9178bbcdaa9632e97d719062")
     add_versions("99dbdfc5041a76ab6b78b475d6335908e2df8c55", "99dbdfc5041a76ab6b78b475d6335908e2df8c55")
     add_versions("4ee993cdc392fc35e4a15a3893b0670e4f0bf881", "4ee993cdc392fc35e4a15a3893b0670e4f0bf881")
+    add_versions("9dd21e24d9a393520cdd0ea7171a6ae4b0709492", "9dd21e24d9a393520cdd0ea7171a6ae4b0709492")
 
     on_install(function (package)
         for _, entry in ipairs(os.filedirs("*")) do
