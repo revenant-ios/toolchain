@@ -241,3 +241,7 @@ function probe(target, body, opt)
     os.tryrm(source)
     return passed == true
 end
+
+function availability_version(target, toolchain)
+    return toolchain:config(table.wrap(target:values("apple.platform_library"))[1] and "sdk" or "availability")
+end
