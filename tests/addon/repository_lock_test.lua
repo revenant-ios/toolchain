@@ -2,6 +2,17 @@ import("fixtures")
 
 local ORIGIN = "https://github.com/revenant-ios/toolchain.git"
 
+local PREAMBLE = [[
+function main(modules)
+    local wrapper = import("revenant.apple.wrapper", {rootdir = modules, anonymous = true})
+    local toolchain = {config = function (_, key) return key == "deployment" and "6.0" or nil end}
+    local package = {name = function () return "fixture" end, toolchains = function () return {toolchain} end, config = function () end}
+    for _, line in ipairs(wrapper.preamble(package)) do
+        print(line)
+    end
+end
+]]
+
 local function configure(folder, globaldir)
     local log = path.join(folder, "configure.log")
     local status = os.execv(os.programfile(), {"f", "-P", folder, "-y"},
@@ -69,6 +80,15 @@ function failures(opt)
         if #commit ~= 40 or not commit:match("^%x+$") then
             table.insert(found, entry.key .. " must be locked by a full commit, and it is locked by " .. tostring(entry.repo.commit))
         end
+    end
+
+    local probe = path.join(consumer, "preamble.lua")
+    io.writefile(probe, PREAMBLE)
+    local preamble = os.iorunv(os.programfile(), {"l", "-P", consumer, probe, path.join(checkout, "modules")},
+                               {curdir = consumer, envs = {XMAKE_GLOBALDIR = path.join(root, "global")}})
+    local nested = preamble:match('add_repositories%("toolchain ([^"]+)"%)')
+    if not nested or not os.isfile(path.join(nested, "packages", "c", "cctools-strip", "xmake.lua")) then
+        table.insert(found, "a nested project must get the toolchain repository its parent registers by url, as the folder it is cloned into: " .. preamble)
     end
 
     os.cp(lockfile, path.join(reproduced, "xmake-requires.lock"))
