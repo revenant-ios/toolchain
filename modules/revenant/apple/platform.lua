@@ -278,7 +278,11 @@ end
 function provided_libraries(target)
     local shared = shared_runtime(target)
     local _, _, linked = shared_packages(target, {LINKED})
-    return table.join(platform_libraries(target), shared and shared.libraries or {}, linked)
+    local built = {}
+    for _, library in ipairs(selected_backports({target})) do
+        table.insert(built, library:targetfile())
+    end
+    return table.join(platform_libraries(target), shared and shared.libraries or {}, linked, built)
 end
 
 function project_backports()
