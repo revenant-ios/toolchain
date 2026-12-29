@@ -98,6 +98,26 @@ static BOOL write_png(CGImageRef image, NSString *path)
     return wrote;
 }
 
+static CGAffineTransform pdf_page_transform(CGRect box, int rotation, double scale)
+{
+    CGAffineTransform transform = CGAffineTransformIdentity;
+    switch (((rotation % 360) + 360) % 360) {
+        case 90:
+            transform = CGAffineTransformMake(0, -1, 1, 0, 0, box.size.width);
+            break;
+        case 180:
+            transform = CGAffineTransformMake(-1, 0, 0, -1, box.size.width, box.size.height);
+            break;
+        case 270:
+            transform = CGAffineTransformMake(0, 1, -1, 0, box.size.height, 0);
+            break;
+        default:
+            break;
+    }
+    transform = CGAffineTransformTranslate(transform, -box.origin.x, -box.origin.y);
+    return CGAffineTransformConcat(transform, CGAffineTransformMakeScale(scale, scale));
+}
+
 static CGImageRef draw_pdf(NSData *data, double scale)
 {
     CGDataProviderRef provider = CGDataProviderCreateWithCFData((__bridge CFDataRef)data);
@@ -113,7 +133,7 @@ static CGImageRef draw_pdf(NSData *data, double scale)
         CGContextRef context = width && height ? CGBitmapContextCreate(NULL, width, height, 8, 0, space, kCGImageAlphaPremultipliedLast | kCGBitmapByteOrder32Big) : NULL;
         CGColorSpaceRelease(space);
         if (context) {
-            CGContextConcatCTM(context, CGPDFPageGetDrawingTransform(page, kCGPDFMediaBox, CGRectMake(0, 0, width, height), 0, true));
+            CGContextConcatCTM(context, pdf_page_transform(box, rotation, scale));
             CGContextDrawPDFPage(context, page);
             image = CGBitmapContextCreateImage(context);
             CGContextRelease(context);
