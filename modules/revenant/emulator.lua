@@ -648,7 +648,9 @@ function install_runner(rootfs, guest, argv, deadline, release)
     os.mkdir(path.directory(runner))
     os.vrunv("cp", {"-p", path.join(guest, RUNNER), runner})
     local results = guest_path(rootfs, RESULTS)
-    remove(results)
+    for _, file in ipairs(os.files(path.join(results, "*"))) do
+        remove(file)
+    end
     os.mkdir(results)
     os.vrunv("chmod", {"0777", results})
     io.writefile(guest_path(rootfs, RUNNER_TASK), runner_task(argv, deadline))

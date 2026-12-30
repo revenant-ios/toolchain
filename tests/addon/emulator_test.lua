@@ -285,8 +285,18 @@ local function runner_job(emulator, folder, found)
         os.mkdir(path.join(rootfs, "private", "etc"))
         os.mkdir(path.join(rootfs, "System", "Library", "LaunchDaemons"))
         io.writefile(path.join(rootfs, "private", "etc", "launchd.conf"), "setenv TZ UTC")
+        io.writefile(path.join(rootfs, layout.libexec():sub(2), "InstalledTests"), "")
+        io.writefile(path.join(emulator.results(rootfs), "verdict.json"), "{}")
         emulator.install_runner(rootfs, guest, {"/bin/true"}, 30, case.release)
         emulator.install_runner(rootfs, guest, {"/bin/true"}, 30, case.release)
+        for _, kept in ipairs({"revenant-runner", "InstalledTests"}) do
+            if not os.isfile(path.join(rootfs, layout.libexec():sub(2), kept)) then
+                table.insert(found, "iOS " .. case.release .. ": preparing a run keeps " .. kept .. " in the guest")
+            end
+        end
+        if os.isfile(path.join(emulator.results(rootfs), "verdict.json")) then
+            table.insert(found, "iOS " .. case.release .. ": preparing a run removes the verdict of the last one")
+        end
         local conf = io.readfile(path.join(rootfs, "private", "etc", "launchd.conf"))
         local plist = os.isfile(path.join(rootfs, "System", "Library", "LaunchDaemons", "org.revenant.emulator.runner.plist"))
         local expected = case.conf and "setenv TZ UTC\n" .. emulator.runner_launch() or "setenv TZ UTC"
