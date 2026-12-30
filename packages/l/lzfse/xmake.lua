@@ -12,16 +12,21 @@ package("lzfse")
     local SOURCES = {"src/lzfse_decode.c", "src/lzfse_decode_base.c", "src/lzfse_encode.c", "src/lzfse_encode_base.c",
                      "src/lzfse_fse.c", "src/lzvn_decode_base.c", "src/lzvn_encode_base.c"}
 
-    on_install("iphoneos", function (package)
-        local toolchain = assert(package:toolchains(), "lzfse is built with the apple-ios toolchain")[1]
-        toolchain:load()
-        local target = {"-target", package:arch() .. "-apple-ios", "-miphoneos-version-min=" .. toolchain:config("deployment"),
-                        "-isysroot", toolchain:config("sdkdir"), "-I" .. os.curdir(), "-Isrc"}
+    on_install("iphoneos", "macosx", function (package)
+        local program, target = "xcrun", {"--sdk", "macosx", "clang", "-arch", package:arch()}
+        if package:is_plat("iphoneos") then
+            local toolchain = assert(package:toolchains(), "lzfse is built with the apple-ios toolchain")[1]
+            toolchain:load()
+            program = toolchain:tool("cc")
+            target = {"-target", package:arch() .. "-apple-ios", "-miphoneos-version-min=" .. toolchain:config("deployment"),
+                      "-isysroot", toolchain:config("sdkdir")}
+        end
+        table.join2(target, {"-I" .. os.curdir(), "-Isrc"})
         local objects = {}
         for _, source in ipairs(SOURCES) do
             local object = path.absolute(path.join("objects", path.filename(source) .. ".o"))
             os.mkdir(path.directory(object))
-            os.vrunv(toolchain:tool("cc"), table.join(target, FLAGS, {"-c", source, "-o", object}))
+            os.vrunv(program, table.join(target, FLAGS, {"-c", source, "-o", object}))
             table.insert(objects, object)
         end
         os.vrunv("xcrun", table.join({"libtool", "-static", "-o", path.join(package:installdir("lib"), "liblzfse.a")}, objects))

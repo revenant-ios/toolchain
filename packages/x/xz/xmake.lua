@@ -34,18 +34,23 @@ package("xz")
         "src/common/tuklib_cpucores.c", "src/common/tuklib_physmem.c",
     }
 
-    on_install("iphoneos", function (package)
-        local toolchain = assert(package:toolchains(), "xz is built with the apple-ios toolchain")[1]
-        toolchain:load()
-        local target = {"-target", package:arch() .. "-apple-ios", "-miphoneos-version-min=" .. toolchain:config("deployment"),
-                        "-isysroot", toolchain:config("sdkdir"), "-I" .. path.join(recipe, "port"), "-I" .. os.curdir(),
+    on_install("iphoneos", "macosx", function (package)
+        local program, target = "xcrun", {"--sdk", "macosx", "clang", "-arch", package:arch()}
+        if package:is_plat("iphoneos") then
+            local toolchain = assert(package:toolchains(), "xz is built with the apple-ios toolchain")[1]
+            toolchain:load()
+            program = toolchain:tool("cc")
+            target = {"-target", package:arch() .. "-apple-ios", "-miphoneos-version-min=" .. toolchain:config("deployment"),
+                      "-isysroot", toolchain:config("sdkdir")}
+        end
+        table.join2(target, {"-I" .. path.join(recipe, "port"), "-I" .. os.curdir(),
                         "-Isrc/liblzma/api", "-Isrc/liblzma/common", "-Isrc/liblzma/check", "-Isrc/liblzma/lz", "-Isrc/liblzma/lzma",
-                        "-Isrc/liblzma/rangecoder", "-Isrc/liblzma/simple", "-Isrc/liblzma/delta", "-Isrc/common"}
+                        "-Isrc/liblzma/rangecoder", "-Isrc/liblzma/simple", "-Isrc/liblzma/delta", "-Isrc/common"})
         local objects = {}
         for _, source in ipairs(SOURCES) do
             local object = path.absolute(path.join("objects", (source:gsub("/", "_")) .. ".o"))
             os.mkdir(path.directory(object))
-            os.vrunv(toolchain:tool("cc"), table.join(target, FLAGS, {"-c", source, "-o", object}))
+            os.vrunv(program, table.join(target, FLAGS, {"-c", source, "-o", object}))
             table.insert(objects, object)
         end
         os.vrunv("xcrun", table.join({"libtool", "-static", "-o", path.join(package:installdir("lib"), "libxzcodec.a")}, objects))
