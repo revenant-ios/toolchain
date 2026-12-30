@@ -77,7 +77,7 @@ The emulator boots an `iphoneos-firmware` package the project requires. `emulate
 for example `6.1.3+iPhone4.1`; without it, the firmware pinned for the configured architecture and `apple_minimum` is booted. The emulator refuses a device without a profile, or a release whose Darwin
 it does not emulate, with the reason.
 
-The first run of a firmware takes its root filesystem from the package, marks Setup Assistant done, and boots it once past the data migration. The result is a golden image under `.cache/emulator/golden.noindex/`, keyed by device, build and the emulator package. Each run after that clones it, so the first run is slow and the rest are not. The golden image's name is a link to a generation folder: a new golden image is built beside the old one and published by swapping the link, and a reader keeps the generation it holds. A generation that a new one replaces stays for `REVENANT_GENERATION_GRACE` seconds (an hour by default) and then goes once nothing holds it. A golden image of an older emulator package is retired when the new one is made, by the same rule.
+The first run of a firmware takes its root filesystem from the package, marks Setup Assistant done, and boots it once past the data migration. The result is a golden image under `.cache/emulator/golden.noindex/`, named after the device and the build. Each run after that clones it, so the first run is slow and the rest are not. One golden image is kept for a device and build. When the emulator package changes, a new one is booted beside the old one and replaces it; a boot that fails leaves the old one.
 
 Several ports and sessions emulate at once. A boot takes one of the machine's slots. The number of slots is the larger of 1 and the smaller of `cores - 2` and `(total memory in MB - 4096) // 4800`, from the CPU count and the total memory. A session waits for a slot when all are taken, and a second session waits for a golden image being built rather than building it again.
 
@@ -90,4 +90,5 @@ The guest's clock runs slower than the host's. `--scale` is how many host second
     xmake emulate clean          this port's images
     xmake emulate clean -a       every image and golden image
 
-Images unused for `--prune-hours` (default 24) are removed by the next `xmake emulate` run.
+A run removes the root filesystem it booted when it ends, whether it passes or fails, unless `-k` keeps it. The image of
+each port stays until `clean` removes it.

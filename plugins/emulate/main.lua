@@ -142,47 +142,28 @@ local function run(ctx, argv)
         raise("%s %s has no image yet; run xmake emulate install first", ctx.identifier, ctx.version)
     end
     local folder = path.join(ctx.image, "run")
-    emulator.remove(folder)
-    local rootfs = path.join(folder, "rootfs")
-    emulator.clone(image, rootfs)
     local seconds = tonumber(option.get("seconds"))
-    emulator.install_runner(rootfs, ctx.guest, argv, seconds, ctx.version)
-    emulator.lean_run(rootfs)
-    local results = emulator.results(rootfs)
-    local ok, result, booted, errors = try {
-        function ()
-            local boot = booter(ctx)(table.join(ctx, {rootfs = rootfs, run = folder, stop = function ()
-                return os.isfile(path.join(results, "verdict.json"))
-            end}))
-            local reports = emulator.reports(rootfs)
-            local verdict = emulator.verdict(boot.state, results, {frame = boot.frame, errors = boot.errors,
-                                                                   scale = boot.scale, host_seconds = boot.seconds,
-                                                                   reports = reports, lean = true})
-            keep_results(results, path.join(folder, "results"))
-            for _, report in ipairs(reports) do
-                os.cp(report.file, path.join(folder, "results", "reports", path.filename(report.file)))
-                report.file = path.join(folder, "results", "reports", path.filename(report.file))
-            end
-            verdict.stdout = path.join(folder, "results", "test.stdout")
-            verdict.stderr = path.join(folder, "results", "test.stderr")
-            json.savefile(path.join(folder, "verdict.json"), table.join(verdict, {reason = boot.reason, seconds = boot.seconds}))
-            return true, verdict, boot
-        end,
-        catch {
-            function (caught)
-                return false, nil, nil, caught
-            end
-        }
-    }
-    if not option.get("keep") then
-        emulator.remove(rootfs)
-        emulator.remove(path.join(folder, "runtime"))
-        emulator.remove(path.join(folder, ".shade-device-state"))
-        emulator.remove(path.join(folder, "tmp"))
-    end
-    if not ok then
-        raise(errors)
-    end
+    local result, booted = emulator.in_clone(image, folder, option.get("keep"), function (rootfs)
+        emulator.install_runner(rootfs, ctx.guest, argv, seconds, ctx.version)
+        emulator.lean_run(rootfs)
+        local results = emulator.results(rootfs)
+        local boot = booter(ctx)(table.join(ctx, {rootfs = rootfs, run = folder, stop = function ()
+            return os.isfile(path.join(results, "verdict.json"))
+        end}))
+        local reports = emulator.reports(rootfs)
+        local verdict = emulator.verdict(boot.state, results, {frame = boot.frame, errors = boot.errors,
+                                                               scale = boot.scale, host_seconds = boot.seconds,
+                                                               reports = reports, lean = true})
+        keep_results(results, path.join(folder, "results"))
+        for _, report in ipairs(reports) do
+            os.cp(report.file, path.join(folder, "results", "reports", path.filename(report.file)))
+            report.file = path.join(folder, "results", "reports", path.filename(report.file))
+        end
+        verdict.stdout = path.join(folder, "results", "test.stdout")
+        verdict.stderr = path.join(folder, "results", "test.stderr")
+        json.savefile(path.join(folder, "verdict.json"), table.join(verdict, {reason = boot.reason, seconds = boot.seconds}))
+        return verdict, boot
+    end)
     emulator.report_output(folder, result.output)
     print("run folder %s", folder)
     local described = emulator.describe(result)
@@ -205,37 +186,30 @@ local function launch(ctx, identifier, steps)
               #table.keys(applications) > 0 and table.concat(table.orderkeys(applications), ", ") or "none")
     end
     local folder = path.join(ctx.image, "run")
-    emulator.remove(folder)
-    local rootfs = path.join(folder, "rootfs")
-    emulator.clone(path.join(ctx.image, "rootfs"), rootfs)
     local seconds = tonumber(option.get("seconds"))
-    local results = emulator.results(rootfs)
-    emulator.install_launcher(rootfs, ctx.guest)
-    emulator.install_runner(rootfs, ctx.guest, emulator.launch_command(identifier, seconds), seconds + 1, ctx.version)
     local scale = tonumber(option.get("scale")) or emulator.TIME_SCALE
-    local driver = emulator.launch_driver({results = results, run = folder, application = application, steps = steps,
-                                           seconds = seconds, scale = scale})
-    local booted = booter(ctx)(table.join(ctx, {rootfs = rootfs, run = folder, stop = driver.stop, perf = true}))
-    local instructions = emulator.launch_instructions(booted.log)
-    local visible = emulator.last_visible_pixels(booted.log)
-    keep_results(results, path.join(folder, "results"))
-    local reports = emulator.reports(rootfs)
-    for _, report in ipairs(reports) do
-        os.cp(report.file, path.join(folder, "results", "reports", path.filename(report.file)))
-    end
-    local result = {identifier = identifier, application = application, shots = driver.shots, failure = driver.failure,
-                    exit = driver.exit, pid = driver.application and driver.application.pid, unlocks = driver.unlocks,
-                    held = driver.held, held_seconds = driver.held_seconds,
-                    reason = booted.reason, seconds = booted.seconds, scale = booted.scale, instructions = instructions,
-                    visible_pixels = visible,
-                    stdout = path.join(folder, "results", "app.stdout"), stderr = path.join(folder, "results", "app.stderr")}
-    json.savefile(path.join(folder, "verdict.json"), result)
-    if not option.get("keep") then
-        emulator.remove(rootfs)
-        emulator.remove(path.join(folder, "runtime"))
-        emulator.remove(path.join(folder, ".shade-device-state"))
-        emulator.remove(path.join(folder, "tmp"))
-    end
+    local driver, booted, instructions, visible = emulator.in_clone(path.join(ctx.image, "rootfs"), folder, option.get("keep"), function (rootfs)
+        local results = emulator.results(rootfs)
+        emulator.install_launcher(rootfs, ctx.guest)
+        emulator.install_runner(rootfs, ctx.guest, emulator.launch_command(identifier, seconds), seconds + 1, ctx.version)
+        local driver = emulator.launch_driver({results = results, run = folder, application = application, steps = steps,
+                                               seconds = seconds, scale = scale})
+        local booted = booter(ctx)(table.join(ctx, {rootfs = rootfs, run = folder, stop = driver.stop, perf = true}))
+        local instructions = emulator.launch_instructions(booted.log)
+        local visible = emulator.last_visible_pixels(booted.log)
+        keep_results(results, path.join(folder, "results"))
+        for _, report in ipairs(emulator.reports(rootfs)) do
+            os.cp(report.file, path.join(folder, "results", "reports", path.filename(report.file)))
+        end
+        local result = {identifier = identifier, application = application, shots = driver.shots, failure = driver.failure,
+                        exit = driver.exit, pid = driver.application and driver.application.pid, unlocks = driver.unlocks,
+                        held = driver.held, held_seconds = driver.held_seconds,
+                        reason = booted.reason, seconds = booted.seconds, scale = booted.scale, instructions = instructions,
+                        visible_pixels = visible,
+                        stdout = path.join(folder, "results", "app.stdout"), stderr = path.join(folder, "results", "app.stderr")}
+        json.savefile(path.join(folder, "verdict.json"), result)
+        return driver, booted, instructions, visible
+    end)
     for _, name in ipairs({"app.stdout", "app.stderr"}) do
         local file = path.join(folder, "results", name)
         if os.isfile(file) and os.filesize(file) > 0 then
@@ -320,25 +294,25 @@ local function debug_command(ctx, command)
         raise("%s %s has no image yet; run xmake emulate install first", ctx.identifier, ctx.version)
     end
     local folder = path.join(ctx.image, "debug")
-    emulator.remove(folder)
-    local rootfs = path.join(folder, "rootfs")
-    emulator.clone(image, rootfs)
-    local slot = emulator.acquire()
-    local report = try {
-        function ()
-            return emulator.debugged(table.join(ctx, {rootfs = rootfs, run = folder, guest = command,
-                                                      architecture = config.arch(), network = network(),
-                                                      cache = emulator.host_cache(ctx.identifier, ctx.build),
-                                                      tmpdir = path.join(folder, "tmp")}))
-        end,
-        catch {
-            function (errors)
-                emulator.release(slot)
-                raise(errors)
-            end
+    local report = emulator.in_clone(image, folder, option.get("keep"), function (rootfs)
+        local slot = emulator.acquire()
+        local report, failure
+        local ok = try {
+            function ()
+                report = emulator.debugged(table.join(ctx, {rootfs = rootfs, run = folder, guest = command,
+                                                            architecture = config.arch(), network = network(),
+                                                            cache = emulator.host_cache(ctx.identifier, ctx.build),
+                                                            tmpdir = path.join(folder, "tmp")}))
+                return true
+            end,
+            catch {function (caught) failure = caught end}
         }
-    }
-    emulator.release(slot)
+        emulator.release(slot)
+        if not ok then
+            raise(failure)
+        end
+        return report
+    end)
     json.savefile(path.join(folder, "debug.json"), report)
     if report.exited then
         cprint("${bright}%s${clear} ran to its own exit %d on %s %s (%s), with nothing to debug", command, report.exited,
@@ -358,12 +332,6 @@ local function debug_command(ctx, command)
     end
     cprint("${dim}%d images loaded; the report is %s and the emulator log is %s", #report.images,
            path.join(folder, "debug.json"), report.log)
-    if not option.get("keep") then
-        emulator.remove(rootfs)
-        emulator.remove(path.join(folder, "runtime"))
-        emulator.remove(path.join(folder, ".shade-device-state"))
-        emulator.remove(path.join(folder, "tmp"))
-    end
 end
 
 function main()
@@ -380,10 +348,6 @@ function main()
             cprint("${bright}removed${clear} %s", folder)
         end
         return
-    end
-    local hours = tonumber(option.get("prune-hours"))
-    for _, folder in ipairs(emulator.prune({hours = hours})) do
-        cprint("${bright}pruned${clear} %s, unused for more than %d hours", folder, hours or emulator.PRUNE_HOURS)
     end
     local ctx = context()
     emulator.directory(path.directory(ctx.image))
