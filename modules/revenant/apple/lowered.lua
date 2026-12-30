@@ -2158,7 +2158,7 @@ function region_markers(sdk)
 end
 
 -- What the lowering reads of the SDK by name, beside the framework headers, the member headers, LOWERED_FILES and the
--- subtrees. A reader takes its path from here, and sdk_input_files hands the same paths to the overlay's key.
+-- subtrees. A reader takes its path from here.
 local SDK_INPUTS = {
     simd_math = "usr/include/simd/math.h",
     os_notes = "usr/include/os.apinotes",
@@ -2720,89 +2720,6 @@ local function input_digest(content, text)
     return hash.strhash128(table.concat({content, digest_of(MODULE_DIR, generator_files()), device_exports_text(), text}, "\0"))
 end
 
-function sdk_input_files(sdk)
-    local files = member_header_files(sdk)
-    for name in pairs(SDK_INPUTS) do
-        table.insert(files, sdk_input(sdk, name))
-    end
-    for name in pairs(LOWERED_FILES) do
-        table.insert(files, path.join(sdk, "usr", "include", name))
-    end
-    files = table.unique(files)
-    byteorder.sort(files)
-    return files
-end
-
-local function sdk_content(sdk, subtrees)
-    local frameworks = frameworks_in(path.join(sdk, "System", "Library", "Frameworks"), {})
-    frameworks_in(path.join(sdk, "System", "Library", "SubFrameworks"), frameworks)
-    local photos = path.directory(sdk_input(sdk, "photos_interface"))
-    local read = table.unique(table.join(framework_headers(sdk), sdk_input_files(sdk)))
-    -- The vfs.yaml lists the folders it remaps, so a file that appears or goes in one changes the overlay.
-    local listed = os.files(path.join(photos, "**"))
-    for _, framework in ipairs(frameworks) do
-        table.join2(listed, os.files(path.join(framework, "Headers", "**")))
-    end
-    for _, name in ipairs(table.orderkeys(subtrees)) do
-        local files = os.files(path.join(sdk, "usr", "include", name, "**"))
-        table.join2(listed, files)
-        table.join2(read, files)
-    end
-    local parts = {}
-    for _, file in ipairs(read) do
-        if os.isfile(file) then
-            table.insert(parts, path.relative(file, sdk) .. "=" .. hash.xxhash128(file))
-        end
-    end
-    for _, file in ipairs(listed) do
-        table.insert(parts, path.relative(file, sdk))
-    end
-    byteorder.sort(parts)
-    return hash.strhash128(table.concat(parts, "\n"))
-end
-
--- What stat says of everything sdk_content reads: a write, a replacement or a reinstall changes an inode or a ctime.
--- No %d: BSD stat spends 0.4 ms a file naming the device, twenty times the rest of the call.
-local function sdk_state(sdk, subtrees)
-    local argv = {"-L"}
-    local roots = {path.join(sdk, "System", "Library", "Frameworks"), path.join(sdk, "System", "Library", "SubFrameworks")}
-    for _, name in ipairs(table.orderkeys(subtrees)) do
-        table.insert(roots, path.join(sdk, "usr", "include", name))
-    end
-    for _, root in ipairs(table.join(roots, sdk_input_files(sdk))) do
-        if os.exists(root) then
-            table.insert(argv, root)
-        end
-    end
-    -- A file named as a root is taken by its depth: a -path for each is matched against every entry of the walk.
-    table.join2(argv, {"(", "-path", "*/Headers", "-o", "-path", "*/Headers/*", "-o", "-path", "*/Photos.swiftmodule*",
-                       "-o", "-path", "*/usr/include/*", "-o", "-depth", "0", "-type", "f", ")",
-                       "-exec", "/usr/bin/stat", "-L", "-f", "%i %z %Fm %Fc %N", "{}", "+"})
-    return (os.iorunv("/usr/bin/find", argv))
-end
-
-local FINGERPRINT = "sdk.fingerprint"
-
--- Hashing the headers costs far more than a stat of them, so the folder keeps the fingerprint with the state it was read in.
-local function sdk_fingerprint(sdk, folder, subtrees)
-    local record = path.join(folder, FINGERPRINT)
-    local state = hash.strhash128(table.concat({sdk, digest_of(MODULE_DIR, generator_files()),
-                                                table.concat(table.orderkeys(subtrees), ","), sdk_state(sdk, subtrees)}, "\0"))
-    if os.isfile(record) then
-        local fingerprint, taken = table.unpack(io.readfile(record):split("\n"))
-        if taken == state then
-            return fingerprint
-        end
-    end
-    local fingerprint = sdk_content(sdk, subtrees)
-    io.writefile(record, fingerprint .. "\n" .. state .. "\n")
-    return fingerprint
-end
-
-function lowering_key(identity)
-    return input_digest(identity, io.readfile(members_file()) .. io.readfile(device_members_file()))
-end
-
 THIRD_PARTY_MODULES = {
     AsyncDisplayKit = {["ASDisplayNode.h"] = {"ASGestureRecognizerDelegate", "ASScrollViewDelegate"}},
 }
@@ -2882,7 +2799,6 @@ local function built_into(sdk, folder, digest, set, mapped, modules, target, rea
         os.tryrm(stamp)
         local written
         vfs, written = build_overlay(sdk, folder, set or read_all_members(), mapped, modules or {}, target, reads)
-        written[path.absolute(path.join(folder, FINGERPRINT))] = true
         remove_unwritten(folder, written)
         io.writefile(stamp, marked)
     end
@@ -2908,7 +2824,7 @@ function overlay(sdk, out, set, subtrees, modules, target, reads)
         os.rm(out)
     end
     os.mkdir(out)
-    local digest = input_digest(sdk_fingerprint(sdk, out, mapped), text .. table.concat(table.orderkeys(mapped), ",") .. placed .. (target or "") .. closed)
+    local digest = input_digest(hash.sha256(path.join(sdk, "SDKSettings.json")), text .. table.concat(table.orderkeys(mapped), ",") .. placed .. (target or "") .. closed)
     local vfs = built_into(sdk, out, digest, set, mapped, modules, target, reads)
     built[out] = {key = key, vfs = vfs}
     return vfs
