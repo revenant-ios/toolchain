@@ -81,6 +81,16 @@ compiler read `-femulated-tls` into the target options (`CompilerInvocation.cpp`
 do. The patch changes four clang files: `TargetOptions.h`, `OSTargets.h`, `ItaniumCXXABI.cpp` and `CompilerInvocation.cpp`.
 It applies with `git apply -p2` in llvm-project after the other compiler patches.
 
+## Explicit module builds
+
+`swiftc -explicit-module-build` scans the modules first and builds each with a command of its own. The scanner leaves out
+the options it takes to have no effect on a module. Emulated TLS was one of them, so a module that declares a `thread_local`
+failed as without the flag. The commit "Keep emulated TLS in the command of a module" of the llvm-project fork counts it
+as an option that does. `swift_explicit_modules_test` covers it.
+
+Pass `-disable-clang-target`: for an explicit build the driver otherwise gives clang the version of the SDK as its target,
+and clang refuses `armv7-apple-ios26.2`.
+
 ## Compiler patch: difference type of `operator-`
 
 On armv7 iOS 6.0, `std::vector<std::string>` and `std::vector<int>` lose `CxxSequence` and `CxxRandomAccessCollection`, so
