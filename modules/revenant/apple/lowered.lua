@@ -84,24 +84,7 @@ local MEMBERS = {
         },
     },
     {
-        member = "NSISO8601DateFormatter",
-        header = {
-            name = "Foundation",
-            directory = {"System", "Library", "Frameworks", "Foundation.framework", "Headers"},
-            file = "NSISO8601DateFormatter.h",
-            find = "@interface NSISO8601DateFormatter : NSFormatter <NSSecureCoding> {",
-            replace = "__attribute__((weak_import))\n@interface NSISO8601DateFormatter : NSFormatter <NSSecureCoding> {",
-        },
-    },
-    {
         member = "NSURLSessionWebSocketMessage",
-        header = {
-            name = "Foundation",
-            directory = {"System", "Library", "Frameworks", "Foundation.framework", "Headers"},
-            file = "NSURLSession.h",
-            find = "@interface NSURLSessionWebSocketMessage : NSObject",
-            replace = "__attribute__((weak_import))\n@interface NSURLSessionWebSocketMessage : NSObject",
-        },
         overlay = {
             file = {"stdlib", "public", "Darwin", "Foundation", "URLSession.swift"},
             find = "@available(...)\nextension URLSessionWebSocketTask {",
@@ -1181,6 +1164,9 @@ local function merged_ranges(ranges)
     for _, range in ipairs(ranges) do
         local last = merged[#merged]
         if last and range.start <= last.stop and not range.remove and not last.remove then
+            if range.before then
+                raise("a range that adds %s overlaps the one before it", range.before)
+            end
             last.stop = math.max(last.stop, range.stop)
         else
             table.insert(merged, {start = range.start, stop = range.stop, remove = range.remove, before = range.before, after = range.after})
@@ -1514,8 +1500,13 @@ local function lowering_of(text, implemented, declarations)
             local first = statement_start(text, position, true, true)
             local category = text:match("^%s*%(", stop + 1) ~= nil
             if first and (not category or adopts_lowered_protocol(text, stop, implemented)) and not (implemented.weak_classes and implemented.weak_classes[class]) then
-                for _, piece in ipairs(pieces_of(text, first, text:find("\n", stop, true) or #text)) do
+                local last = text:find("\n", stop, true) or #text
+                local weak = not category and implemented.weak_imports and implemented.weak_imports[class]
+                for _, piece in ipairs(pieces_of(text, first, weak and position - 1 or last)) do
                     lower(piece[1], piece[2])
+                end
+                if weak then
+                    table.insert(ranges, {start = position, stop = last, before = "__attribute__((weak_import))\n"})
                 end
             end
             local block_end = block_end_of(text, stop)
@@ -2501,15 +2492,21 @@ end
 
 function read_all_members()
     local set = merge_sets(read_members(), read_device_members())
-    set.weak_classes = {}
+    set.weak_classes, set.weak_imports = {}, {}
     for _, name in ipairs(flat_classes.class_names()) do
-        set.weak_classes[name] = true
+        if flat_classes.is_provided(name) then
+            set.weak_imports[name] = true
+        else
+            set.weak_classes[name] = true
+        end
     end
     for _, rows in pairs(runtime_guards.guards()) do
         for symbol in pairs(rows) do
             local class = symbol:match("^_OBJC_CLASS_%$_(.+)$")
             if class then
-                set.weak_classes[class] = true
+                if not flat_classes.is_provided(class) then
+                    set.weak_classes[class] = true
+                end
             elseif not symbol:find("^_OBJC_") then
                 set.globals[symbol:sub(2)] = nil
                 set.functions[symbol:sub(2)] = nil
