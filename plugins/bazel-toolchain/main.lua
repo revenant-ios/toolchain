@@ -1,15 +1,18 @@
 import("core.base.json")
 import("core.base.option")
-import("core.package.repository")
 
 local function inside(folder, other)
     local relative = path.relative(folder, other)
     return relative == "." or not (relative == ".." or relative:startswith("../") or path.is_absolute(relative))
 end
 
+local function nested()
+    return import("nested_project", {rootdir = path.join(os.scriptdir(), "..", "..", "modules", "revenant"), anonymous = true})
+end
+
 -- A project beside what it writes, configured and then read by a script that runs inside it.
 local function run_in_project(folder, lines, configure, arguments)
-    import("nested_project", {rootdir = path.join(os.scriptdir(), "..", "..", "modules", "revenant"), anonymous = true}).write(folder, lines)
+    nested().write(folder, lines)
     os.vrunv(os.programfile(), table.join({"f", "-P", folder, "-y"}, configure), {curdir = folder})
     local writer = path.normalize(path.join(os.scriptdir(), "..", "..", "modules", "revenant", "apple", "bazel_toolchain.lua"))
     os.execv(os.programfile(), table.join({"l", "-P", folder, writer}, arguments), {curdir = folder})
@@ -31,24 +34,11 @@ function main()
     if (directory:gsub("\\", "/") .. "/"):find("/.cache/sources/", 1, true) then
         raise("%s is inside .cache/sources/, which holds fetched sources only", directory)
     end
-    local revenant
-    for _, candidate in ipairs(repository.repositories()) do
-        if candidate:name() == "toolchain" then
-            revenant = candidate
-        end
-    end
-    if not revenant then
-        raise("the project needs add_repositories(\"toolchain ...\"), which the toolchain is built from")
-    end
-    local root = path.normalize(path.absolute(revenant:directory(), os.projectdir()))
+    local root = path.normalize(path.join(os.scriptdir(), "..", ".."))
     local modules = path.join(os.scriptdir(), "..", "..", "modules", "revenant", "apple")
     local architectures = import("architectures", {rootdir = modules, anonymous = true})
     local arch = "armv7"
-    local head = {
-        -- xmake splits a repository line at spaces, so the folder goes in rootdir.
-        string.format("add_repositories(\"toolchain .\", {rootdir = %q})", root),
-        string.format("includes(%q)", path.join(root))
-    }
+    local head = table.join(nested().repositories(), {string.format("includes(%q)", root)})
     -- The rc file is written last, so a folder a failed run leaves behind builds nothing.
     os.tryrm(path.join(directory, "revenant.bazelrc"))
 

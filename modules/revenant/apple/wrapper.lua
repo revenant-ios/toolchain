@@ -41,13 +41,7 @@ function preamble(package, opt)
     opt = opt or {}
     local toolchain = assert(package:toolchains(), package:name() .. " is built with the apple-ios toolchain")[1]
     local folder = opt.toolchain or data.toolchain()
-    local lines = {}
-    for _, repo in ipairs(import("core.package.repository").repositories()) do
-        local directory = path.absolute(repo:directory(), os.projectdir())
-        if os.isdir(directory) then
-            table.insert(lines, "add_repositories(\"" .. repo:name() .. " " .. directory .. "\")")
-        end
-    end
+    local lines = nested_project.repositories()
     table.insert(lines, "includes(\"" .. folder .. "\")")
     table.insert(lines, "set_config(\"apple_minimum\", \"" .. toolchain:config("deployment") .. "\")")
     local sdk = package:config("apple_sdk")

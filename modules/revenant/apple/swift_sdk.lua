@@ -1,4 +1,5 @@
 import("core.base.bit")
+import("core.base.global")
 import("core.base.json")
 import("core.base.task")
 import("core.project.project")
@@ -52,6 +53,10 @@ end
 -- with it, weak there. The runtime is named ahead of every other flag of the link, so a symbol it shares with a
 -- library named later is its own too.
 local function in_link_order(target, linked, runtime)
+    local renamed = {}
+    for _, flag in ipairs(runtime) do
+        renamed[(flag:gsub("^%-llinkonly_", "-l"))] = true
+    end
     local backported = {}
     for _, link in ipairs(import("linking", {rootdir = os.scriptdir(), anonymous = true}).link_first_libraries(target)) do
         backported["-l" .. link] = true
@@ -60,7 +65,7 @@ local function in_link_order(target, linked, runtime)
     for _, flag in ipairs(linked) do
         if backported[flag] then
             table.join2(first, {"-Xclang-linker", flag})
-        elseif not flag:startswith("-miphoneos-version-min=") then
+        elseif not renamed[flag] and not flag:startswith("-miphoneos-version-min=") then
             table.join2(rest, {"-Xclang-linker", flag})
         end
     end
@@ -102,11 +107,9 @@ end
 -- records the install names, which are unchanged. The symbols the SDK's frameworks also export are moved to the runtime by the
 -- framework stubs of overlay_stubs, which the target's link flags carry.
 local function runtime_libraries(runtime)
-    local shared = import("shared_runtime", {rootdir = os.scriptdir(), anonymous = true})
-    local root = path.join(runtime:installdir("share"), "root")
     local libraries = {}
-    for _, kind in ipairs({"swift-runtime", "swift-runtime-ui"}) do
-        table.join2(libraries, os.files(path.join(root, shared.folder_of(shared.package_name(kind, shared.identity(runtime))), "*.dylib")))
+    for _, folder in ipairs(import("linking", {rootdir = os.scriptdir(), anonymous = true}).shared_folders(runtime)) do
+        table.join2(libraries, os.files(path.join(folder, "*.dylib")))
     end
     return libraries
 end
@@ -126,6 +129,26 @@ local function runtime_link_flags(libraries, folder)
         table.join2(flags, {"-Xclang-linker", "-l" .. name})
     end
     return flags
+end
+
+local function keep_stubs(flags)
+    local generated = path.join(os.projectdir(), "build", "generated", "flat-stubs")
+    local kept = {}
+    for _, flag in ipairs(flags) do
+        if path.directory(flag) == generated then
+            local folder = path.join(global.directory(), "swift-sdk", hash.strhash128(io.readfile(path.join(flag, "key"))))
+            if not os.isdir(folder) then
+                local partial = folder .. "." .. hash.uuid4()
+                os.cp(flag, partial)
+                os.mv(partial, folder)
+            end
+            flag = folder
+        elseif flag:find(os.projectdir(), 1, true) then
+            raise("the bundle takes %s, which names the project it is written from and goes away with it", flag)
+        end
+        table.insert(kept, flag)
+    end
+    return kept
 end
 
 function main(directory)
@@ -173,9 +196,9 @@ function main(directory)
     json.savefile(path.join(sdk, "toolset.json"), {
         schemaVersion = "1.0",
         rootPath = "bin",
-        swiftCompiler = {extraCLIOptions = table.join(swift_flags(target, runtime_flags), BESIDE_THE_PRODUCT)},
-        cCompiler = {extraCLIOptions = compiler_flags(target, "bundle.c", neon, triple)},
-        cxxCompiler = {extraCLIOptions = compiler_flags(target, "bundle.cpp", neon, triple)}
+        swiftCompiler = {extraCLIOptions = keep_stubs(table.join(swift_flags(target, runtime_flags), BESIDE_THE_PRODUCT))},
+        cCompiler = {extraCLIOptions = keep_stubs(compiler_flags(target, "bundle.c", neon, triple))},
+        cxxCompiler = {extraCLIOptions = keep_stubs(compiler_flags(target, "bundle.cpp", neon, triple))}
     })
     print(bundle)
 end

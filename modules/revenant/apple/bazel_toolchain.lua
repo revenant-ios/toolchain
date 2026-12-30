@@ -275,16 +275,10 @@ end
 
 -- Where the packages of the runtime hold the libraries an application's images load from the phone.
 local function library_folders(swift)
-    local layout = toolchain_module("apple.device_layout")
-    local shared = toolchain_module("apple.shared_runtime")
-    local function folder(package, kind)
-        return layout.within(path.join(package:installdir(), "share", "root"), shared.folder_of(shared.package_name(kind, shared.identity(package))))
-    end
-    local folders = {folder(project.required_package("libcxx"), "libcxx")}
+    local linking = toolchain_module("apple.linking")
+    local folders = linking.shared_folders(project.required_package("libcxx"))
     if swift then
-        local runtime = project.required_package("swift-runtime")
-        table.insert(folders, folder(runtime, "swift-runtime"))
-        table.insert(folders, folder(runtime, "swift-runtime-ui"))
+        table.join2(folders, linking.shared_folders(project.required_package("swift-runtime")))
     end
     return folders
 end
