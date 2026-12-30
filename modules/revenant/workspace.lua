@@ -19,7 +19,7 @@ function run(...)
 end
 
 function fresh(name)
-    local folder = path.join(scratch(), name .. "." .. hash.uuid4():sub(1, 8):lower())
+    local folder = path.join(scratch(), string.format("%s.%d-%s", name, os.getpid(), hash.uuid4():sub(1, 8):lower()))
     os.mkdir(folder)
     return folder
 end
