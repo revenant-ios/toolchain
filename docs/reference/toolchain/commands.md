@@ -300,7 +300,6 @@ cache folders revenant keeps are described in [the cache and package folders](st
 | --- | --- | --- |
 | `REVENANT_CACHE` | `modules/revenant/cache.lua` | the folder of what revenant keeps outside its sources (scratch, downloads, device and emulator state); default the `.cache` of the checkout or worktree the command runs in |
 | `REVENANT_STORE` | `modules/revenant/cache.lua` | an absolute folder that holds `xmake-global`, which the analysis cache reads the SDK's packages from; default the cache folder |
-| `REVENANT_TOOLCHAIN` | `pin.lua` in the repository root | the checkout whose `` a project includes, in place of this one; made absolute |
 | `REVENANT_RELEASE` | the import check | pins the release, so weak imports the release lacks are refused |
 | `REVENANT_DEVICE` | `xmake device` | the `device.NAME.env` of the whole shell |
 | `REVENANT_LINK_FIRST` | `modules/revenant/apple/linking.lua`, set by a package with `package:setenv` | `1`: the package's libraries link ahead of the other libraries of an application's link line |

@@ -58,8 +58,7 @@ function main()
     end
 
     local generated = path.join(directory, "revenant-ios.project")
-    os.mkdir(generated)
-    io.writefile(path.join(generated, "xmake.lua"), table.concat(table.join({
+    import("nested_project", {rootdir = path.join(os.scriptdir(), "..", "..", "modules", "revenant"), anonymous = true}).write(generated, table.join({
         -- xmake splits a repository line at spaces, so the folder goes in rootdir.
         string.format("add_repositories(\"toolchain .\", {rootdir = %q})", root),
         string.format("includes(%q)", path.join(root)),
@@ -74,12 +73,10 @@ function main()
         string.format("    add_packages(\"%s\")", table.concat(packages, "\", \"")),
         "target_end()",
         "set_defaultplat(\"iphoneos\")",
-        string.format("set_defaultarchs(%q)", "iphoneos|" .. arch),
-        ""}), "\n"))
+        string.format("set_defaultarchs(%q)", "iphoneos|" .. arch)}))
     io.writefile(path.join(generated, "bundle.c"), "")
     io.writefile(path.join(generated, "bundle.cpp"), "")
     io.writefile(path.join(generated, "main.swift"), "")
-    io.save(path.join(generated, "xmake-addons.lock"), {__meta__ = {version = "1.0"}, revenant = {version = installed.version}})
 
     os.vrunv(os.programfile(), {"f", "-P", generated, "-p", "iphoneos", "-a", arch, "-m", "release", "-y"}, {curdir = generated})
     local writer = path.join(os.scriptdir(), "..", "..", "modules", "revenant", "apple", "swift_sdk.lua")
