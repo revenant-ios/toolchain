@@ -15,9 +15,9 @@ end
 
 local function installed()
     local packages = path.join(os.getenv("XMAKE_GLOBALDIR"), ".xmake", "packages")
-    local runtime = newest(path.join(packages, "s", "swift-runtime", "6.4.0", "*", "lib", "swift", "iphoneos", "libswiftCxxStdlib.dylib"))
+    local runtime = newest(path.join(packages, "s", "swift-runtime", "6.4.0", "*", "share", "root", "**", "libswiftCxxStdlib.dylib"))
     local libcxx = newest(path.join(packages, "l", "libcxx", "21.1.6", "*", "include", "c++", "v1", "__config"))
-    return runtime and path.directory(path.directory(runtime)),
+    return runtime and {resources = path.join(runtime:match("^(.*)/share/root/"), "lib", "swift"), libraries = path.directory(runtime)},
            libcxx and path.directory(path.directory(path.directory(path.directory(libcxx))))
 end
 
@@ -28,12 +28,12 @@ local function build(folder, opt, swift, runtime, libcxx, fixture, architecture,
     local binary = path.join(work, "probe")
     local emulated = import("apple.architectures", {rootdir = opt.modules, anonymous = true}).emulated_tls(architecture, deployment)
     local argv = table.join(swift.runtime_flags({architecture = architecture, deployment = deployment, sdk = opt.sdk,
-                                                 resources = runtime, module = "probe", has_main = true,
+                                                 resources = runtime.resources, module = "probe", has_main = true,
                                                  cxx_headers = path.join(libcxx, "include", "c++", "v1"), emulated_tls = emulated}),
                             {"-tools-directory", path.directory(opt.clang), "-use-ld=" .. opt.ld64,
                              "-Xclang-linker", "-mlinker-version=" .. fixtures.linker_version(opt.ld64),
                              "-Xcc", "-fmodule-map-file=" .. path.join(source, "module.modulemap"),
-                             "-L", path.join(runtime, "iphoneos"), "-L", path.join(libcxx, "lib"),
+                             "-L", runtime.libraries, "-L", path.join(libcxx, "lib"),
                              "-Xclang-linker", "-nostdlib++", "-lc++", "-lc++abi",
                              path.join(source, "main.swift"), "-o", binary})
     fixtures.run(work, path.join(opt.swift, "bin", "swiftc"), argv)
@@ -74,7 +74,9 @@ function failures(opt, fixture, needs, tls)
             for library in fixtures.run(folder, "xcrun", {"otool", "-L", binary}):gmatch("\n%s+(%S+)") do
                 table.insert(loaded, library)
             end
-            for _, library in ipairs(needs or {}) do
+            for _, name in ipairs(needs) do
+                local file = path.join(name:startswith("libswift") and runtime.libraries or path.join(libcxx, "lib"), name)
+                local library = fixtures.run(folder, "xcrun", {"otool", "-D", file}):match("\n(%S+)%s*$")
                 if not table.contains(loaded, library) then
                     table.insert(found, label .. ": the binary must load " .. library .. ", not " .. table.concat(loaded, " "))
                 end
