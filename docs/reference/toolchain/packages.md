@@ -136,7 +136,7 @@ With `library_evolution` the runtime is the one Apple builds, for programs an SD
 Each `packages/<letter>/<name>/` is one of three things:
 
 - **An upstream.** Its `xmake.lua` names the source by `add_urls` and `add_versions`. Our changes are `patches/NNNN-name.patch`, applied in the order of their names. The build glue of an upstream without build files is in `port/` (`project.lua`, `config.h`, generated Lua, `.exp` lists). `port/` holds build files only; the sources a package builds are in its component's `src/`.
-- **A thin wrapper.** It holds no sources. It includes one component's build and installs that component's targets. It is recognised by `revenant.apple.wrapper`, or by an `includes` of the component followed by `install`. The component's sources are the sources of the wrapper.
+- **A thin wrapper.** It holds no sources. It includes one component's build and installs that component's targets. It is recognised by `revenant.apple.wrapper`, or by an `includes` of the component followed by `install`. The component's sources are the sources of the wrapper. The project it generates is written by `revenant.nested_project`, with an `xmake-addons.lock` that names the toolchain version the recipe runs from; without the lock xmake takes the version any project on the machine activated last.
 - **A file the user names.** An upstream that nothing may download for the user, such as Apple's Metal toolchain (`metal-toolchain`). The recipe installs from the file that the environment variable `REVENANT_METAL_TOOLCHAIN_DMG` names, accepts only the one checksum it pins.
 
 ## The build hash

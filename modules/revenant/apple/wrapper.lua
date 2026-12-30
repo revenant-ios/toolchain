@@ -1,9 +1,6 @@
 local timing = import("timing", {rootdir = os.scriptdir(), anonymous = true})
 local data = import("data", {rootdir = path.directory(os.scriptdir()), anonymous = true})
-
-function nested_environment()
-    return {REVENANT_TOOLCHAIN = data.toolchain()}
-end
+local nested_project = import("nested_project", {rootdir = path.directory(os.scriptdir()), anonymous = true})
 
 local function built_library(project, name)
     local found = {}
@@ -72,8 +69,8 @@ function write_project(package, project, opt)
         table.insert(lines, "includes(\"" .. folder .. "\")")
     end
     table.join2(lines, opt.lines or {})
-    table.join2(lines, {"set_defaultplat(\"iphoneos\")", "set_defaultarchs(\"iphoneos|" .. package:arch() .. "\")", ""})
-    io.writefile(path.join(project, "xmake.lua"), table.concat(lines, "\n"))
+    table.join2(lines, {"set_defaultplat(\"iphoneos\")", "set_defaultarchs(\"iphoneos|" .. package:arch() .. "\")"})
+    nested_project.write(project, lines)
 end
 
 function install(package, opt)
@@ -85,7 +82,7 @@ function install(package, opt)
     write_project(package, project, opt)
     local label = package:name() .. " (" .. #opt.targets .. " targets)"
     timing.run("wrapper " .. label .. ": configure", function ()
-        os.vrunv(os.programfile(), {"f", "-P", project, "-p", "iphoneos", "-a", package:arch(), "-m", "release", "-y"}, {curdir = project, envs = nested_environment()})
+        os.vrunv(os.programfile(), {"f", "-P", project, "-p", "iphoneos", "-a", package:arch(), "-m", "release", "-y"}, {curdir = project})
     end)
     timing.run("wrapper " .. label .. ": build", function ()
         os.vrunv(os.programfile(), table.join({"build", "-P", project, "-y"}, opt.targets), {curdir = project, envs = {REVENANT_RELEASE = "1"}})

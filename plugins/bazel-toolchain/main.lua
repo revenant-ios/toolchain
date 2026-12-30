@@ -8,10 +8,8 @@ local function inside(folder, other)
 end
 
 -- A project beside what it writes, configured and then read by a script that runs inside it.
-local function run_in_project(folder, lines, version, configure, arguments)
-    os.mkdir(folder)
-    io.writefile(path.join(folder, "xmake.lua"), table.concat(lines, "\n") .. "\n")
-    io.save(path.join(folder, "xmake-addons.lock"), {__meta__ = {version = "1.0"}, revenant = {version = version}})
+local function run_in_project(folder, lines, configure, arguments)
+    import("nested_project", {rootdir = path.join(os.scriptdir(), "..", "..", "modules", "revenant"), anonymous = true}).write(folder, lines)
     os.vrunv(os.programfile(), table.join({"f", "-P", folder, "-y"}, configure), {curdir = folder})
     local writer = path.normalize(path.join(os.scriptdir(), "..", "..", "modules", "revenant", "apple", "bazel_toolchain.lua"))
     os.execv(os.programfile(), table.join({"l", "-P", folder, writer}, arguments), {curdir = folder})
@@ -63,7 +61,7 @@ function main()
         "    set_kind(\"phony\")",
         "    add_packages(\"bazel\", \"strip\")",
         "target_end()"
-    }), installed.version, {}, {"repository", directory, workspace})
+    }), {}, {"repository", directory, workspace})
 
     local names = json.loadfile(path.join(directory, "modules.json"))
     local swift = {}
@@ -129,5 +127,5 @@ function main()
         "target_end()",
         "set_defaultplat(\"iphoneos\")",
         string.format("set_defaultarchs(%q)", "iphoneos|" .. arch)
-    }, swift, apple), installed.version, {"-p", "iphoneos", "-a", arch, "-m", "release"}, {"toolchain", directory})
+    }, swift, apple), {"-p", "iphoneos", "-a", arch, "-m", "release"}, {"toolchain", directory})
 end
