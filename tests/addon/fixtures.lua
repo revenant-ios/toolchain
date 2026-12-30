@@ -8,6 +8,10 @@ exports:
 ...
 ]]
 
+function installed_packages()
+    return path.join(import("core.base.global").directory(), "packages")
+end
+
 function system_stub(symbols, installed)
     local text = SYSTEM_STUB:format(symbols or "dyld_stub_binder")
     if installed then
@@ -120,7 +124,7 @@ function filenames()
 end
 
 function runtime_resources()
-    local packages = path.join(os.getenv("XMAKE_GLOBALDIR"), ".xmake", "packages")
+    local packages = installed_packages()
     local newest
     for _, folder in ipairs(os.dirs(path.join(packages, "s", "swift-runtime", "6.4.0", "*", "lib", "swift", "iphoneos", "Foundation.swiftmodule"))) do
         if not newest or os.mtime(folder) > os.mtime(newest) then
@@ -132,7 +136,7 @@ end
 
 function swift_runtime()
     local newest
-    for _, module in ipairs(os.dirs(path.join(os.getenv("XMAKE_GLOBALDIR"), ".xmake", "packages", "s", "swift-runtime", "*", "*",
+    for _, module in ipairs(os.dirs(path.join(installed_packages(), "s", "swift-runtime", "*", "*",
                                               "lib", "swift", "iphoneos", "Dispatch.swiftmodule"))) do
         if not newest or os.mtime(module) > os.mtime(newest) then
             newest = module

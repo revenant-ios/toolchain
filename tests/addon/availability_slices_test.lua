@@ -36,7 +36,7 @@ function failures(opt)
     for _, case in ipairs(CASES) do
         for _, slice in ipairs(case.slices) do
             local name = slice.architecture .. "-" .. case.minimum
-            local linked = slice.architecture == "armv7" and {"-mlinker-version=956.6.1"} or {}
+            local linked = slice.architecture == "armv7" and {"-mlinker-version=956.6.2"} or {}
             local ok, text = build(name, table.join({"-target", slice.target, "-miphoneos-version-min=" .. slice.deployment,
                                                      "-mavailability-target-version=" .. case.minimum}, linked))
             if not ok then

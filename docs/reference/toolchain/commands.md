@@ -307,5 +307,4 @@ cache folders revenant keeps are described in [the cache and package folders](st
 | `REVENANT_METAL_TOOLCHAIN_DMG` | the `metal-toolchain` package and `xmake bazel-toolchain` | the exported Metal toolchain image that the `metal-toolchain` package unpacks |
 | `REVENANT_SWIFT_MODULES` | the `swift` rule | folders of the Swift modules a package installs, set by the package with `package:setenv` |
 | `REVENANT_ASSETS_EXTRACT_CACHE` | `tools/assets_extract` | where the tool builds itself |
-| `LLVM_PREFIX` | the `ld64` package | the prefix of an LLVM installation, whose `llvm-config` finds `libLTO`; Homebrew's `llvm` is also looked for |
 | `XMAKE_GLOBALDIR` | `xmake` | xmake's global folder, where the installed packages are; without it xmake's own default applies |
