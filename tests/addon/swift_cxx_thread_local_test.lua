@@ -1,5 +1,5 @@
 function failures(opt)
-    return import("swift_cxx", {anonymous = true}).failures(opt, "thread_local", {"libc++abi.1.dylib"}, {
+    return import("swift_cxx", {anonymous = true}).failures(opt, "thread_local", {"libc++.1.dylib"}, {
         emulated = {"___emutls_get_address"},
         native = {"__tlv_bootstrap"}
     })

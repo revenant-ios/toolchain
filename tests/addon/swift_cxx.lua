@@ -14,7 +14,7 @@ local function newest(pattern)
 end
 
 local function installed()
-    local packages = path.join(os.getenv("XMAKE_GLOBALDIR"), ".xmake", "packages")
+    local packages = fixtures.installed_packages()
     local runtime = newest(path.join(packages, "s", "swift-runtime", "6.4.0", "*", "share", "root", "**", "libswiftCxxStdlib.dylib"))
     local libcxx = newest(path.join(packages, "l", "libcxx", "21.1.6", "*", "include", "c++", "v1", "__config"))
     return runtime and {resources = path.join(runtime:match("^(.*)/share/root/"), "lib", "swift"), libraries = path.directory(runtime)},
@@ -30,14 +30,36 @@ local function build(folder, opt, swift, runtime, libcxx, fixture, architecture,
     local argv = table.join(swift.runtime_flags({architecture = architecture, deployment = deployment, sdk = opt.sdk,
                                                  resources = runtime.resources, module = "probe", has_main = true,
                                                  cxx_headers = path.join(libcxx, "include", "c++", "v1"), emulated_tls = emulated}),
-                            {"-tools-directory", path.directory(opt.clang), "-use-ld=" .. opt.ld64,
-                             "-Xclang-linker", "-mlinker-version=" .. fixtures.linker_version(opt.ld64),
-                             "-Xcc", "-fmodule-map-file=" .. path.join(source, "module.modulemap"),
-                             "-L", runtime.libraries, "-L", path.join(libcxx, "lib"),
-                             "-Xclang-linker", "-nostdlib++", "-lc++", "-lc++abi",
-                             path.join(source, "main.swift"), "-o", binary})
+                            {"-Xcc", "-fmodule-map-file=" .. path.join(source, "module.modulemap"),
+                             "-emit-object", path.join(source, "main.swift"), "-o", binary .. ".o"})
     fixtures.run(work, path.join(opt.swift, "bin", "swiftc"), argv)
+    fixtures.run(work, opt.clang, {"-target", architecture .. "-apple-ios" .. deployment, "-isysroot", opt.sdk,
+                                   "-fuse-ld=" .. opt.ld64, "-mlinker-version=" .. fixtures.linker_version(opt.ld64),
+                                   "-L" .. runtime.libraries, "-L" .. path.join(libcxx, "lib"),
+                                   "-nostdlib++", "-lc++", "-lc++abi", binary .. ".o", "-o", binary})
     return binary
+end
+
+local function libraries(folder, binary, folders)
+    local files, seen, direct = {}, {}, nil
+    local pending = {binary}
+    while #pending > 0 do
+        local names = {}
+        for library in fixtures.run(folder, "xcrun", {"otool", "-L", table.remove(pending)}):gmatch("\n%s+(%S+)") do
+            local name = path.filename(library)
+            table.insert(names, name)
+            for _, candidate in ipairs(library:startswith("/private/var/revenant/lib/") and not seen[name] and folders or {}) do
+                local file = path.join(candidate, name)
+                if os.isfile(file) and not seen[name] then
+                    seen[name] = true
+                    table.insert(files, file)
+                    table.insert(pending, file)
+                end
+            end
+        end
+        direct = direct or names
+    end
+    return files, direct
 end
 
 local function symbols(folder, file, flag)
@@ -70,15 +92,10 @@ function failures(opt, fixture, needs, tls)
             if version ~= deployment then
                 table.insert(found, label .. ": the binary must record the release it was built for, not " .. tostring(version))
             end
-            local loaded = {}
-            for library in fixtures.run(folder, "xcrun", {"otool", "-L", binary}):gmatch("\n%s+(%S+)") do
-                table.insert(loaded, library)
-            end
+            local provided, loaded = libraries(folder, binary, {runtime.libraries, path.join(libcxx, "lib")})
             for _, name in ipairs(needs) do
-                local file = path.join(name:startswith("libswift") and runtime.libraries or path.join(libcxx, "lib"), name)
-                local library = fixtures.run(folder, "xcrun", {"otool", "-D", file}):match("\n(%S+)%s*$")
-                if not table.contains(loaded, library) then
-                    table.insert(found, label .. ": the binary must load " .. library .. ", not " .. table.concat(loaded, " "))
+                if not table.contains(loaded, name) then
+                    table.insert(found, label .. ": the binary must load " .. name .. ", not " .. table.concat(loaded, " "))
                 end
             end
             if tls then
@@ -101,11 +118,7 @@ function failures(opt, fixture, needs, tls)
                 end
             end
             local cache = firmware.cache_of(architecture, deployment)
-            local binaries = {binary}
-            if tls then
-                table.insert(binaries, abi)
-            end
-            for _, missing in ipairs((dyld.missing_imports(cache, binaries))) do
+            for _, missing in ipairs((dyld.missing_imports(cache, table.join({binary}, provided)))) do
                 table.insert(found, label .. ": " .. path.filename(missing[1]) .. " imports " .. missing[2] .. ", which iOS " .. deployment .. " lacks")
             end
         end)
