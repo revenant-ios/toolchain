@@ -979,6 +979,7 @@ local function files_step(emulator, folder, found)
     os.mkdir(path.join(folder, "usr", "libexec"))
     io.writefile(path.join(folder, "usr", "libexec", "probe"), "probe\n")
     io.writefile(path.join(folder, "usr", "libexec", "other"), "a longer payload\n")
+    os.ln("/private/var/nowhere/Probe.app", path.join(folder, "usr", "Probe.app"))
     local described = emulator.describe_files(folder)
     if #described ~= 2 then
         table.insert(found, "an install describes every file it put in, described " .. #described)
