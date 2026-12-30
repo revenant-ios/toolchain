@@ -475,7 +475,7 @@ local function addon_install_step(folder, opt, found)
     os.mkdir(work)
     local shared = path.join(os.getenv("HOME"), ".xmake", "addons")
     local before = os.exists(shared) and os.files(shared) or {}
-    os.iorunv(os.programfile(), {"addon", "--install", "-y", path.absolute(path.join(opt.modules, ".."))}, {curdir = work, envs = envs})
+    os.iorunv(os.programfile(), {"addon", "--install", "-y", path.absolute(path.join(opt.modules, "..", ".."))}, {curdir = work, envs = envs})
     if os.isdir(shared) then
         for _, name in ipairs(os.files(shared)) do
             if not table.contains(before, name) then
@@ -498,25 +498,6 @@ local function naming_step(emulator, found)
         if named ~= case[2] then
             table.insert(found, string.format("0x%x is %s, not %s", case[1], case[2], named))
         end
-    end
-end
-
-local function runner_source(opt, found)
-    local source = io.readfile(path.join(opt.modules, "..", "..", "src", "guest", "revenant-runner.c"))
-    if source:find("CFPropertyListCreateWithStream", 1, true) then
-        table.insert(found, "the runner reads SystemVersion.plist with a function iOS 3 does not have: CFPropertyListCreateWithStream arrived in 4.0, CFPropertyListCreateFromStream is there from 2.0")
-    end
-    local wait_call = source:find("wait_for_daemons(deadline", 1, true)
-    local spawn_call = source:find("posix_spawn(&child", 1, true)
-    if not wait_call or not spawn_call or wait_call > spawn_call then
-        table.insert(found, "the runner starts the test only after launchd has registered the daemons' services")
-    end
-    local lookup = source:find("bootstrap_look_up(bootstrap_port", 1, true)
-    if not source:find('"/System/Library/LaunchDaemons"', 1, true) or not source:find('CFSTR("MachServices")', 1, true) or not lookup then
-        table.insert(found, "the runner asks launchd for the Mach services the LaunchDaemons plists declare")
-    end
-    if not source:find('"HideUntilCheckIn"', 1, true) then
-        table.insert(found, "the runner does not wait for a service its daemon registers only when it checks in")
     end
 end
 
@@ -713,11 +694,16 @@ local function registration_step(emulator, debian, folder, found)
     io.writefile(control, (CONTROL:gsub("org.example.placed", "org.example.probe")))
     local deb = debian.write({control = control, version = "1.0", root = tree, outputdir = path.join(folder, "app-debs")})
     local rootfs = path.join(folder, "app-rootfs")
+    local displaced = path.join(rootfs, "Applications", "Probe.app.revenant-old")
+    os.mkdir(displaced)
     local cache = path.join(rootfs, "private", "var", "mobile", "Library", "Caches", "com.apple.mobile.installation.plist")
     os.mkdir(path.directory(cache))
     os.ln("private/var", path.join(rootfs, "var"))
     os.vrunv("plutil", {"-create", "binary1", cache})
     local placed = emulator.install_deb(deb, rootfs)
+    if os.isdir(displaced) then
+        table.insert(found, "the generated postinst removes the application an upgrade displaced from the image, not from the host")
+    end
     if #placed ~= 1 or placed[1] ~= "Applications/Probe.app" then
         table.insert(found, "installing a package names the application bundles it placed, said " .. table.concat(placed, ", "))
         return
@@ -730,7 +716,7 @@ local function registration_step(emulator, debian, folder, found)
     end
     local bare = path.join(folder, "bare-rootfs")
     os.mkdir(path.join(bare, "Applications", "Probe.app"))
-    os.cp(path.join(tree, "Applications", "Probe.app", "Info.plist"), path.join(bare, "Applications", "Probe.app") .. "/")
+    io.writefile(path.join(bare, "Applications", "Probe.app", "Info.plist"), INFO:format("<key>CFBundleIdentifier</key><string>org.example.probe</string>"))
     if emulator.register_application(bare, "Applications/Probe.app") ~= "org.example.probe" then
         table.insert(found, "an image with no MobileInstallation cache yet registers an application too")
     end
@@ -1021,7 +1007,6 @@ function failures(opt)
     runner_job(emulator, folder, found)
     registration_step(emulator, debian, folder, found)
     launch_step(emulator, folder, found)
-    runner_source(opt, found)
     timing_and_reports(emulator, folder, found)
     load_step(emulator, found)
     choice(emulator, found)

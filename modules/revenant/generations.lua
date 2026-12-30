@@ -19,17 +19,12 @@ function release(lock)
 end
 
 local function named_inode(path)
-    if not os.isfile(path) then
-        return nil
-    end
-    local lock = io.openlock(path)
-    local inode = lock:inode()
-    lock:close()
-    return inode
+    return try {function () return os.iorunv("/usr/bin/stat", {"-f", "%i", path}):trim() end}
 end
 
 local function take_lock(path, try, shared)
     while true do
+        local named = named_inode(path)
         local lock = io.openlock(path)
         if not lock then
             raise("cannot open the lock %s", path)
@@ -47,12 +42,7 @@ local function take_lock(path, try, shared)
             end
             raise("cannot lock %s", path)
         end
-        local held = lock:inode()
-        if not held then
-            release(lock)
-            raise("cannot read the inode of the lock %s", path)
-        end
-        if held == named_inode(path) then
+        if named and named == named_inode(path) then
             return lock
         end
         release(lock)
