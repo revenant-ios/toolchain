@@ -86,7 +86,7 @@ function failures(opt)
     io.writefile(probe, PREAMBLE)
     local preamble = os.iorunv(os.programfile(), {"l", "-P", consumer, probe, path.join(checkout, "modules")},
                                {curdir = consumer, envs = {XMAKE_GLOBALDIR = path.join(root, "global")}})
-    local nested = preamble:match('add_repositories%("toolchain ([^"]+)"%)')
+    local nested = preamble:match('add_repositories%("toolchain %.", {rootdir = "([^"]+)"}%)')
     if not nested or not os.isfile(path.join(nested, "packages", "c", "cctools-strip", "xmake.lua")) then
         table.insert(found, "a nested project must get the toolchain repository its parent registers by url, as the folder it is cloned into: " .. preamble)
     end
