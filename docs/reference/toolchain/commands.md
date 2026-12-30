@@ -17,6 +17,161 @@ The xmake verbs the toolchain adds, their options and defaults, the verdicts and
 
 ## bazel-toolchain
 
+The project it runs in needs `add_repositories` and `add_addons` for revenant, with a repository that holds ``.
+`--platform` (default `revenant@backports`) is the requirement of the package of the platform libraries every image links, and
+`--platform-libraries` names the libraries of that package an image links, comma separated (empty: the package's own).
+`--metal-translator` (default `revenant@air2es`) is required only when `REVENANT_METAL_TOOLCHAIN_DMG` names the Metal toolchain image.
+`WORKSPACE` has a `MODULE.bazel` whose root module names `rules_cc` and `platforms` with `bazel_dep`, under any
+`repo_name`; the task refuses one without them. The Swift toolchain is written only when it names `rules_swift` too,
+at the commit of the `rules-swift` package ([packages](packages.md)). `DIRECTORY` is outside `WORKSPACE`, which is not written to.
+
+The task configures two projects in `DIRECTORY`, `bazel.project` and `project`, which installs the packages, and writes
+`repository/`, with the `ios_armv7` platform, the C and Objective-C toolchain and, in `repository/swift/`, the Swift
+toolchain, for a workspace that names `rules_apple` the Xcode configuration and the environment `Info.plist` in
+`repository/apple/`, and `revenant.bazelrc`. The compilers, the archiver, `strip`, the SDK, the Swift runtime and the
+lowered overlay are named by their paths in the installed packages and in `DIRECTORY`, so both have to stay in place; the
+task is run again after either changes.
+
+The tools a rule set builds during a build, such as rules_swift's worker, are built for the build machine by its own
+developer tools and macOS SDK, resolved once when the repository is written: `repository/exec/` holds the absolute paths
+of `clang`, `libtool`, `strip` and the SDK. The rc file switches off Bazel's detection of a C++ and an Apple C++
+toolchain, and, for a workspace that has the Swift toolchain, gives the `rules-swift` package with `--override_module`. To read the names the root module gives its modules
+it runs the `bazel` package in `WORKSPACE` with the output root `WORKSPACE.out`, and shuts that server down.
+
+Every image the toolchain links, for Swift or not, names the C++ runtime of the `libcxx` package to the linker. Its two
+libraries are marked `MH_DEAD_STRIPPABLE_DYLIB`, so an image loads by `@rpath` only the one it binds a symbol of: C and
+Objective-C which take nothing from them neither. The link names `libc++` first, which re-exports `libc++abi`, so an
+image which takes a symbol of `libc++abi`, as a thread-local variable does, loads `libc++`, and that loads `libc++abi`.
+An image also links the
+libraries `--platform-libraries` names, comma separated, the platform package's own without it: they are the config
+`libraries` of the package `--platform` requires (`revenant@backports` by default), and an image loads them where the phone has them installed, under
+`/private/var/revenant/lib/org.revenant.backports/`.
+
+When the root module names `rules_apple`, it has to name `apple_support` with `bazel_dep` too. The rc file then gives
+both packages `apple-support` and `rules-apple` with `--override_module`, and:
+
+- `--ios_multi_cpus=armv7` and apple_support's `ios_armv7_platform` flag naming the repository's platform, from which
+  rules_apple's transition derives `--platforms`;
+- `--xcode_version_config` naming a configuration with no Xcode, and `--ios_sdk_version` of the installed SDK. For an
+  action whose environment names an Xcode or an SDK version, Bazel itself runs `xcode-locator` and `xcrun`, which
+  `aquery` does not show;
+- `environment_plist_ios` of rules_apple naming `repository/apple/environment.plist`, the versions of the installed SDK
+  an `Info.plist` takes, with no `DTXcode`, `DTXcodeBuild` or `BuildMachineOSBuild`;
+- `signing_command` of rules_apple naming `repository/apple:sign_bundle`, with which rules_apple runs xmake
+  on `repository/apple/tools/apple/sign_bundle.lua` where it would run Xcode's `codesign`. It signs with the `ldid`
+  package, as `xmake build` does: each library and framework of `Frameworks/`, then the bundle's executable, with the
+  entitlements rules_apple gives it when there are any. There is no identity and no provisioning profile;
+- `--aspects` naming `repository/apple:imports.bzl%bundled_imports`, which checks the imports of every `.app` a command
+  builds (below);
+- `--define revenant.platform_provides_swift_runtime=true`, with which rules_apple takes no Swift runtime into an
+  application's bundle: the phone provides it as a system library, so `swift-stdlib-tool` is not run for the application;
+- `slice_tools` of rules_apple naming `repository/apple:slice_tools`, the `lipo` and `bitcode_strip` of the
+  `cctools-lipo` package, with which rules_apple thins an imported dynamic framework and takes its bitcode out where it
+  would ask `xcrun` for Xcode's. Such a framework is not signed on its own: `sign_bundle` signs it with the bundle;
+- `asset_catalog_command` of rules_apple naming `repository/apple:compile_asset_catalog`, with which rules_apple runs
+  xmake on `repository/apple/tools/apple/compile_asset_catalog.lua` where it would run Xcode's `actool`
+  ([asset catalogs](#asset-catalogs));
+- `png_command` of rules_apple naming `repository/apple:copy_png`, with which rules_apple runs xmake on
+  `repository/apple/tools/apple/copy_png.lua` where it would run Xcode's `pngcrush` for each plain PNG file of a bundle.
+  The script copies the file unchanged and refuses a file which is no PNG. The copy needs no Xcode: iOS 6 reads a plain
+  PNG file as it is, and the `-iphone` rewrite of pngcrush, which Xcode makes to compress a PNG file, is not needed for
+  that;
+- `metal_command` of rules_apple naming `repository/apple:compile_metal`, with which rules_apple runs xmake
+  on `repository/apple/tools/apple/compile_metal.lua` where it would run Xcode's `metal` and `metallib`
+  ([Metal libraries](#metal-libraries)).
+
+An `ios_application` then builds a signed `.ipa` with no Xcode. It needs no `provisioning_profile`, and without one
+holds no `embedded.mobileprovision`. The actions of rules_apple run macOS's `plutil`, `bash`, `zip`, `unzip` and
+`ditto` of the machine.
+
+### Metal libraries
+
+A Metal library of an application, the `default.metallib` of its `.metal` resources or an `apple_metal_library`, is
+compiled and linked by Apple's `metal` and `metallib`, then translated by `air2es` into the folder
+`<library>.metallib.es2/` of GLSL ES 1.00 beside it, which the Metal port loads. One action, `MetalCompile`, does all
+three, with no `xcrun` and no Metal of an Xcode.
+
+Apple's tools come from the package `toolchain@metal-toolchain`, which downloads nothing: `REVENANT_METAL_TOOLCHAIN_DMG`
+names the toolchain image exported from Xcode (`xcodebuild -downloadComponent MetalToolchain -exportPath FOLDER`), and
+the package takes only the image of the checksum it pins. The task installs it and `air2es` only when the variable is
+set. Without it the toolchain is written all the same, and a build which compiles Metal fails, naming the variable.
+
+- The target is `air64-apple-ios12.0` for every application, whatever its `minimum_os_version`. No device runs the AIR:
+  it is only what `air2es` reads, so the toolchain chooses its form. ios12.0 is the earliest target whose sampler records (MDSZ) `air2es` reads; it refuses what ios6.0 and ios8.0 write. `-target` and `-m...-version-min` in `copts` are refused.
+- The compiler takes `-ffast-math`, as rules_apple gives it for the resources of a bundle, or the `copts` of an
+  `apple_metal_library`. Its module cache and temporary files stay inside the action.
+- A function which `air2es` refuses fails the build, which names each one and why: the port could not run it.
+- An `apple_metal_library` names in `expected_refusals` the functions whose refusal its build expects, for an
+  application which takes a path without Metal when a function is missing. The action prints each such refusal with the
+  name and the reason of `air2es`, passes, and writes no file for the function in `<library>.metallib.es2/`. A refusal
+  of a function outside the list fails it as above. So does a listed function which `air2es` translates, or which the
+  library does not have, so the list cannot go stale. The default library of `.metal` resources has no list: an
+  application which needs one makes it an `apple_metal_library` with `out = "default.metallib"` and gives that as the
+  resource.
+
+  ```starlark
+  apple_metal_library(
+      name = "shaders",
+      srcs = ["Shaders.metal"],
+      expected_refusals = ["mirroredFragment"],
+  )
+  ```
+
+### Asset catalogs
+
+iOS 6 has no compiled asset catalog, so the `.xcassets` folders of an application become loose files of its bundle and
+keys of its `Info.plist`. PNG files are copied as they are. PDF pages and other bitmaps are drawn by the `render-png`
+package through the host's CoreGraphics and ImageIO, SVG files by the `resvg` package, with no fonts of the machine; an
+SVG file which resvg reports it cannot draw whole fails the build, `<text>` among them since there is no font to draw it
+with. `NAME` below is the name of the set.
+
+| In the catalog | In the bundle |
+| --- | --- |
+| an image set | `NAME[@2x][~iphone\|~ipad].png`, under the names of the groups which provide a namespace. A PDF or SVG file of no scale is drawn at 1x and 2x |
+| the app icon set of `app_icons`, and those of alternate icons | `NAME<W>x<H>[@2x][~ipad].png`, named in `CFBundleIcons` and `CFBundleIcons~ipad`, with `UIPrerenderedIcon` for a pre-rendered one. A set of one 1024x1024 icon is drawn at 57 and 29 points for iPhone and 72, 50 and 29 for iPad |
+| the launch image set of `launch_images` | `Default[-568h][@2x].png` and `Default-Portrait\|Landscape[@2x]~ipad.png` |
+| a `.alticon` folder of `alternate_icons` | its PNG files, named in `CFBundleAlternateIcons` by their names without `@2x` and `~ipad` |
+
+Left out, since no device of iOS 6 reads them: images at 3x, for other appearances, for Display P3 and of the idioms of
+other platforms and the App Store; launch images for iOS 7 and later and for the screens of later iPhones, and sets
+which are no icon or launch image of the application, each with a warning. Colour sets and data sets are not compiled:
+each is left out with a warning which names it.
+
+Refused, with the name of the file or set: an image with cap insets or alignment insets, which are not compiled,
+or with another choice a file name cannot say; every other kind of set; two images which become
+one file; an icon whose pixels are not those of its size; and a PDF or SVG file of another shape than the size it is
+drawn at.
+
+### The check of the imports
+
+Every build with `--config=revenant` checks what it links against iOS 6.1.3, with the check `xmake build` runs
+(`modules/revenant/apple/dyld.lua`). It is a validation action, `CheckImports`, which an aspect the rc file names adds
+to the targets the command builds: for a `cc_binary`, `cc_shared_library`, `cc_test`, `swift_binary` or `swift_test` the
+linked image, with the libraries of its runfiles and what the C++ and Swift runtimes it links would put beside it; for
+an `ios_application` every image of its bundle, and the installed Backports. A non-weak import nothing of those exports
+fails the build, which names the image and the symbols. A weak import which is NULL there is listed in a warning and
+does not fail it, as in `xmake build`. An application is not checked again for the targets inside it.
+`--norun_validations` builds without the check.
+
+The libraries of iOS 6.1.3 are the shared cache of the `iphoneos-firmware` package `6.1.3+iPhone4.1`, which the
+generated project requires.
+
+Bazel is the `bazel` package ([packages](packages.md)), started with no rc file of the machine, and `--config=revenant`
+is the last argument:
+
+    bazel --nohome_rc --nosystem_rc --bazelrc=DIRECTORY/revenant.bazelrc --output_user_root=WORKSPACE.out build TARGET --config=revenant
+
+The workspace's own `.bazelrc` still takes part. No action calls `xcrun` or sets a developer directory, and the actions
+which compile and link for `armv7-apple-ios6.0` use the installed packages alone. A `.stripped` target of `cc_binary` is
+stripped by the `cctools-strip` package, which signs nothing. What they do not do:
+
+- put beside a `cc_binary` the Swift runtime and libc++ it links by `@rpath`: that is done for a bundle;
+- turn Swift's C++ interoperability on, which the addon's `swift` rule does for an xmake target;
+- build the Clang modules a Swift target imports explicitly: rules_swift's default, implicit modules, is what is built.
+- strip object files: `strip` takes linked images only.
+
+## swift-sdk
+
 The project it runs in needs `add_addons` for the toolchain and `add_repositories` for the toolchain's and revenant's
 packages. The task writes `DIRECTORY/revenant-ios.project`, configures it for iphoneos armv7, which installs the packages,
 writes the bundle with the flags the addon gives that project, and removes the project. The bundle links the compilers and
