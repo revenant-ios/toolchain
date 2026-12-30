@@ -94,9 +94,6 @@ GUARDS = {
         ["_OBJC_CLASS_$_UIPointerShape"] = "src/swift-runtime/overlay/UIKit/RevenantUIKitOverlayShims.h (revenant_pointer_shape_class tests its address; UIKitPointer.swift reaches the class only through the helpers, which call it only when that test passes)",
         ["_UIContentSizeCategoryIsAccessibilityCategory"] = "stdlib/public/Darwin/UIKit/UIKit.swift:367 @ revenant-ios/swift 2747f783c253 (patched/swift-5.2.5-RELEASE)",
     },
-    ["TelegramUIFramework"] = {
-        ["_UIMenuAutoFill"] = "submodules/TelegramUI/Components/Wallet/WalletSendScreen/Sources/WalletSendAmountField.swift:243-244 @ telegram-build (builder.remove(menu: .autoFill) inside #available(iOS 17.0, *))",
-    },
     ["libswiftos.dylib"] = {
         ["_revenant_os_log_named"] = "src/swift-runtime/overlay/os/RevenantOSOverlayShims.h (revenant_os_log_linked tests its address; os.swift calls it only when that test passes)",
         ["_revenant_os_log_send"] = "src/swift-runtime/overlay/os/RevenantOSOverlayShims.h (revenant_os_log_linked tests its address; os.swift calls it only when that test passes)",

@@ -11,8 +11,8 @@ the constants, and `libSystemBackports.dylib` exports the function.
 Name the image in the app target, by its path in the bundle as the bundle has it:
 
 ```lua
-target("Classicgram")
-    set_values("revenant.rebind", "Frameworks/libTGCallsEngine.dylib")
+target("Demo")
+    set_values("revenant.rebind", "Frameworks/libCallEngine.dylib")
 ```
 
 The value is a bundle-relative path, and the bundle must hold that image. A name that matches no image in the bundle is refused. The declaration is explicit so that no other image changes: the build does not rebind any image that is not named.
@@ -75,7 +75,7 @@ The app rule therefore links every executable it builds, and the library rule li
 
 ## Example
 
-For the case above, the rebind of the prebuilt `Frameworks/libTGCallsEngine.dylib` moves the three weak AVFoundation
+For the case above, the rebind of the prebuilt `Frameworks/libCallEngine.dylib` moves the three weak AVFoundation
 imports (`_AVAudioSessionMediaServicesWereLostNotification`, `_AVAudioSessionSilenceSecondaryAudioHintNotification` and
 `_AVAudioSessionSilenceSecondaryAudioHintTypeKey`) to `libAVFoundationBackports.dylib`, and the weak libSystem import
 `___darwin_check_fd_set_overflow` to `libSystemBackports.dylib`. The image needs no waiver after the rebind and signing.
