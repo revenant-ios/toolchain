@@ -26,7 +26,7 @@ const char *use(void) {
 ]]
 
 local function built(folder, ld64, triple, output, source, install, libraries)
-    fixtures.run(folder, "xcrun", table.join({"clang", "-target", triple, "-Wno-incompatible-sysroot", "-fuse-ld=" .. ld64, "-nostdlib",
+    fixtures.run(folder, "xcrun", table.join({"clang", "-target", triple, "-fuse-ld=" .. ld64, "-nostdlib",
                                               "-dynamiclib", "-install_name", install}, libraries, {"-o", output, source}))
     return path.join(folder, output)
 end
@@ -53,7 +53,7 @@ end
 
 -- The image links with the pinned ld64 on every architecture, as the build does.
 local function linked(folder, ld64, output, triple, source, extra)
-    fixtures.run(folder, "xcrun", table.join({"clang", "-target", triple, "-Wno-incompatible-sysroot", "-fuse-ld=" .. ld64,
+    fixtures.run(folder, "xcrun", table.join({"clang", "-target", triple, "-fuse-ld=" .. ld64,
                                               "-nostdlib", "-L.", "-lSystem"}, extra or {}, {"-o", output, source}))
     return path.join(folder, output)
 end

@@ -10,7 +10,7 @@ int touch(void) { return tracked.value + counter; }
 local C = "_Thread_local int counter = 7;\nint touch(void) { return counter; }\n"
 
 local function compile(folder, opt, triple, source, object, extra)
-    return fixtures.run(folder, opt.clang, table.join({"-target", triple, "-isysroot", opt.sdk, "-Wno-incompatible-sysroot", "-w", "-c"},
+    return fixtures.run(folder, opt.clang, table.join({"-target", triple, "-isysroot", opt.sdk, "-w", "-c"},
                                                       extra or {}, {source, "-o", object}))
 end
 
@@ -68,7 +68,7 @@ local function private_copy_failures(folder, opt)
     local found = {}
     io.writefile(path.join(folder, "alone.c"), C)
     local errors = refused(function ()
-        fixtures.run(folder, opt.clang, {"-target", "armv7-apple-ios6.0", "-isysroot", opt.sdk, "-Wno-incompatible-sysroot", "-w",
+        fixtures.run(folder, opt.clang, {"-target", "armv7-apple-ios6.0", "-isysroot", opt.sdk, "-w",
                                          "-femulated-tls", "-fuse-ld=" .. opt.ld64, "-dynamiclib", "alone.c", "-o", "libalone.dylib"})
     end)
     if not errors:find("___emutls_get_address", 1, true) then
@@ -81,7 +81,7 @@ local function sdk_failures(folder, opt)
     local found = {}
     io.writefile(path.join(folder, "arc.m"), "@interface Probe @end\nint main(void) { __weak id weak = 0; return weak != 0; }\n")
     io.writefile(path.join(folder, "blocks.c"), "int main(void) { int k = 2; int (^b)(int) = ^(int x) { return x * k; }; return b(1) - 2; }\n")
-    local common = {"-isysroot", opt.sdk, "-Wno-incompatible-sysroot", "-w", "-fuse-ld=" .. opt.ld64, "-v"}
+    local common = {"-isysroot", opt.sdk, "-w", "-fuse-ld=" .. opt.ld64, "-v"}
     local function linked(argv)
         local out, err = os.iorunv(opt.clang, table.join(common, argv), {curdir = folder})
         return (out or "") .. (err or "")

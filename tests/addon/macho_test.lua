@@ -174,7 +174,7 @@ local function encryption_failures(macho, folder, ld64, sdk)
     if macho.encrypted(path.join(folder, "liblocal.dylib")) then
         table.insert(found, "an ld64 link carries no LC_ENCRYPTION_INFO")
     end
-    fixtures.run(folder, "xcrun", {"clang", "-target", "armv7-apple-ios6.0", "-isysroot", sdk, "-Wno-incompatible-sysroot",
+    fixtures.run(folder, "xcrun", {"clang", "-target", "armv7-apple-ios6.0", "-isysroot", sdk,
                                    "-fuse-ld=" .. ld64, "-Wl,-headerpad,0x100", "-nostdlib", "-L.", "-lSystem", "-dynamiclib",
                                    "-o", "libunstamped.dylib", "local.c"})
     stamp_encryption(path.join(folder, "libunstamped.dylib"), path.join(folder, "libstamped.dylib"))

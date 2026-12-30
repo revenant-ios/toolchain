@@ -12,7 +12,7 @@ int bump(void) {
 ]]
 
 local function compile(folder, opt, triple, output)
-    return fixtures.run(folder, opt.clang, {"-target", triple, "-isysroot", opt.sdk, "-Wno-incompatible-sysroot", "-w", "-c", "wide.c", "-o", output})
+    return fixtures.run(folder, opt.clang, {"-target", triple, "-isysroot", opt.sdk, "-w", "-c", "wide.c", "-o", output})
 end
 
 local function compiler_failures(folder, opt)

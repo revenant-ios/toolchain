@@ -19,7 +19,7 @@ local function library(folder, architecture, triple, install)
     local stub = path.join(folder, "libSystem.tbd")
     io.writefile(stub, fixtures.system_stub())
     local output = path.join(folder, "libvalue.dylib")
-    fixtures.run(folder, "xcrun", {"clang", "-target", triple, "-Wno-incompatible-sysroot", "-nostdlib", "-dynamiclib",
+    fixtures.run(folder, "xcrun", {"clang", "-target", triple, "-nostdlib", "-dynamiclib",
                                    "-install_name", install, "-L.", "-lSystem", "-o", output, source})
     os.rm(source)
     os.rm(stub)

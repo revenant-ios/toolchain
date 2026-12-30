@@ -11,7 +11,7 @@ local function move(start, finish, symbol)
 end
 
 local function target(arguments, minimum)
-    return {"-target", "armv7-apple-ios" .. minimum, "-miphoneos-version-min=" .. minimum, "-Wno-incompatible-sysroot",
+    return {"-target", "armv7-apple-ios" .. minimum, "-miphoneos-version-min=" .. minimum,
             "-isysroot", arguments.sdk, "--ld-path=" .. arguments.ld64}
 end
 

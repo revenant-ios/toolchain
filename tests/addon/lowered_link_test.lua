@@ -14,7 +14,7 @@ function failures(opt)
     local source = path.join(folder, "location.m")
     io.writefile(source, PROBE)
     local program = path.join(folder, "location")
-    fixtures.run(folder, opt.clang, {"-target", "armv7-apple-ios6.0", "-isysroot", opt.sdk, "-Wno-incompatible-sysroot", "-fno-objc-arc",
+    fixtures.run(folder, opt.clang, {"-target", "armv7-apple-ios6.0", "-isysroot", opt.sdk, "-fno-objc-arc",
                                      "--ld-path=" .. opt.ld64, "-framework", "Foundation", "-framework", "CoreLocation", source, "-o", program})
     local libraries = fixtures.run(folder, "xcrun", {"otool", "-L", program})
     if libraries:find("_LocationEssentials", 1, true) then

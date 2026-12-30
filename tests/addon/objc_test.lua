@@ -180,7 +180,7 @@ local function held_failures(folder, opt)
     local device = path.join(libraries, "usr", "lib")
     os.mkdir(device)
     io.writefile(path.join(folder, "held.m"), HELD)
-    fixtures.run(folder, opt.clang, {"-target", "armv7-apple-ios6.0", "-isysroot", opt.sdk, "-Wno-incompatible-sysroot", "-w",
+    fixtures.run(folder, opt.clang, {"-target", "armv7-apple-ios6.0", "-isysroot", opt.sdk, "-w",
                                      "-mlinker-version=" .. fixtures.linker_version(opt.ld64), "-fuse-ld=" .. opt.ld64, "-dynamiclib",
                                      "-framework", "Foundation", "-install_name", "/usr/lib/libheld.dylib",
                                      "held.m", "-o", path.join(device, "libheld.dylib")})
@@ -213,7 +213,7 @@ local function kept_failures(folder, opt)
     local libraries = path.join(folder, "kept", "libraries_armv7")
     os.mkdir(path.join(libraries, "usr", "lib"))
     io.writefile(path.join(folder, "kept", "held.m"), HELD)
-    fixtures.run(path.join(folder, "kept"), opt.clang, {"-target", "armv7-apple-ios6.0", "-isysroot", opt.sdk, "-Wno-incompatible-sysroot", "-w",
+    fixtures.run(path.join(folder, "kept"), opt.clang, {"-target", "armv7-apple-ios6.0", "-isysroot", opt.sdk, "-w",
                                                         "-mlinker-version=" .. fixtures.linker_version(opt.ld64), "-fuse-ld=" .. opt.ld64, "-dynamiclib",
                                                         "-framework", "Foundation", "-install_name", "/usr/lib/libheld.dylib",
                                                         "held.m", "-o", path.join(libraries, "usr", "lib", "libheld.dylib")})
@@ -270,7 +270,7 @@ local function selector_failures(folder, opt)
     for _, case in ipairs({{"armv7", "armv7-apple-ios6.0", "plain"}, {"arm64", "arm64-apple-ios7.0", "plain"},
                            {"armv7", "armv7-apple-ios6.0", "revenant_catlist", {"-Wl,-rename_section,__DATA,__objc_catlist,__DATA,__port_catlist"}}}) do
         local library = "libselectors_" .. case[1] .. "_" .. case[3] .. ".dylib"
-        fixtures.run(folder, opt.clang, table.join({"-target", case[2], "-isysroot", opt.sdk, "-Wno-incompatible-sysroot", "-w", "-fobjc-arc",
+        fixtures.run(folder, opt.clang, table.join({"-target", case[2], "-isysroot", opt.sdk, "-w", "-fobjc-arc",
                                                     "-mlinker-version=" .. fixtures.linker_version(opt.ld64), "-fuse-ld=" .. opt.ld64, "-dynamiclib", "-framework", "Foundation",
                                                     "selectors.m", "-o", library}, case[4] or {}))
         if case[4] and fixtures.run(folder, "xcrun", {"otool", "-l", library}):find("__objc_catlist", 1, true) then
@@ -292,7 +292,7 @@ local function object_failures(folder, opt)
     local found = {}
     local objc = import("apple.objc", {rootdir = opt.modules, anonymous = true})
     io.writefile(path.join(folder, "category.m"), "#import <Foundation/Foundation.h>\n@implementation NSObject (Probe)\n- (int)probeAddedMember { return 1; }\n@end\n")
-    fixtures.run(folder, opt.clang, {"-target", "armv7-apple-ios6.0", "-isysroot", opt.sdk, "-Wno-incompatible-sysroot", "-c", "category.m", "-o", "category.o"})
+    fixtures.run(folder, opt.clang, {"-target", "armv7-apple-ios6.0", "-isysroot", opt.sdk, "-c", "category.m", "-o", "category.o"})
     local inventory = objc.binary_inventory(path.join(folder, "category.o"), "armv7")
     local class = inventory and inventory.classes and inventory.classes.NSObject
     if not class or not class.instance["-probeAddedMember"] then
