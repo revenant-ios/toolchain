@@ -19,7 +19,8 @@ function failures(opt)
     local consumer = path.join(root, "consumer")
     io.writefile(path.join(consumer, "xmake.lua"), table.concat({
         "set_project(\"pinned-recipes\")",
-        "includes(\"" .. path.join(addon, "includes", "pinned", "xmake.lua") .. "\")",
+        "function revenant_toolchain_recipes() return \"installed\" end",
+        "includes(\"" .. path.join(addon, "includes", "toolchain", "xmake.lua") .. "\")",
         "add_requires(\"toolchain@only-in-this-commit 1.0\")",
         "target(\"app\")",
         "    set_kind(\"phony\")",
@@ -28,7 +29,7 @@ function failures(opt)
     local status = os.execv(os.programfile(), {"f", "-P", consumer, "-y"},
                             {try = true, stdout = log, stderr = log, curdir = consumer, envs = {XMAKE_GLOBALDIR = path.join(root, "global")}})
     if status ~= 0 then
-        return {"a project that enters the toolchain through includes/pinned must get the recipes of that toolchain's own folder: " .. io.readfile(log)}
+        return {"a project that asks for the installed recipes must get those of the toolchain's own folder: " .. io.readfile(log)}
     end
     return {}
 end
