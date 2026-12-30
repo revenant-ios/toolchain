@@ -64,11 +64,18 @@ local function shared_names(package)
     return names
 end
 
+function shared_folders(package)
+    local folders = {}
+    for _, name in ipairs(shared_names(package)) do
+        table.insert(folders, layout.within(path.join(package:installdir(), "share", "root"), layout.lib(name)))
+    end
+    return folders
+end
+
 function linked_images(target)
     local files = {}
     for _, package in ipairs(packages_of(target)) do
-        for _, name in ipairs(shared_names(package)) do
-            local folder = layout.within(path.join(package:installdir(), "share", "root"), layout.lib(name))
+        for _, folder in ipairs(shared_folders(package)) do
             for _, link in ipairs(table.wrap(package:get("links"))) do
                 table.insert(files, path.join(folder, "lib" .. link .. ".dylib"))
             end

@@ -1,5 +1,4 @@
 import("core.base.option")
-import("core.package.repository")
 import("core.project.config")
 import("core.project.project")
 
@@ -34,16 +33,7 @@ function main()
         raise("name the directory the bundle is written to: xmake swift-sdk DIRECTORY")
     end
     directory = path.absolute(directory, os.workingdir())
-    local revenant
-    for _, candidate in ipairs(repository.repositories()) do
-        if candidate:name() == "toolchain" then
-            revenant = candidate
-        end
-    end
-    if not revenant then
-        raise("the project needs add_repositories(\"toolchain ...\"), which the bundle is built from")
-    end
-    local root = path.normalize(path.absolute(revenant:directory(), os.projectdir()))
+    local root = path.normalize(path.join(os.scriptdir(), "..", ".."))
 
     local arch = "armv7"
     local modules = path.join(os.scriptdir(), "..", "..", "modules", "revenant", "apple")
@@ -58,10 +48,9 @@ function main()
     end
 
     local generated = path.join(directory, "revenant-ios.project")
-    import("nested_project", {rootdir = path.join(os.scriptdir(), "..", "..", "modules", "revenant"), anonymous = true}).write(generated, table.join({
-        -- xmake splits a repository line at spaces, so the folder goes in rootdir.
-        string.format("add_repositories(\"toolchain .\", {rootdir = %q})", root),
-        string.format("includes(%q)", path.join(root)),
+    local nested = import("nested_project", {rootdir = path.join(root, "modules", "revenant"), anonymous = true})
+    nested.write(generated, table.join(nested.repositories(), {
+        string.format("includes(%q)", root),
         string.format("set_config(\"apple_minimum\", %q)", architectures.device_release(arch)),
         string.format("includes(%q)", path.join(root, "includes", "apple-ios")),
         "add_requires(\"revenant@swift-runtime\", {alias = \"swift-runtime\"})",
@@ -81,4 +70,5 @@ function main()
     os.vrunv(os.programfile(), {"f", "-P", generated, "-p", "iphoneos", "-a", arch, "-m", "release", "-y"}, {curdir = generated})
     local writer = path.join(os.scriptdir(), "..", "..", "modules", "revenant", "apple", "swift_sdk.lua")
     os.execv(os.programfile(), {"l", "-P", generated, path.normalize(writer), directory}, {curdir = generated})
+    os.rm(generated)
 end

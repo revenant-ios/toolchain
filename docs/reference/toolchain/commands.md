@@ -172,13 +172,14 @@ stripped by the `cctools-strip` package, which signs nothing. What they do not d
 
 ## swift-sdk
 
-The project it runs in needs `add_repositories` and `add_addons` for revenant, with a repository that holds ``.
-The task writes `DIRECTORY/revenant-ios.project`, configures it for iphoneos armv7, which installs the packages, and
-writes the bundle with the flags the addon gives that project. The bundle links the compilers and the linker of the
-installed packages, names the SDK in its package and the lowered overlay and the framework stubs in
-`DIRECTORY/revenant-ios.project`, so those packages and that folder have to stay in place. It holds a copy of revenant's NEON
-headers, which it adds through `includeSearchPaths`: they come as `-I`, not `-isystem`, and Swift sees them too. It is
-made for this machine's copy of Apple's SDK and is not for publishing.
+The project it runs in needs `add_addons` for the toolchain and `add_repositories` for the toolchain's and revenant's
+packages. The task writes `DIRECTORY/revenant-ios.project`, configures it for iphoneos armv7, which installs the packages,
+writes the bundle with the flags the addon gives that project, and removes the project. The bundle links the compilers and
+the linker of the installed packages, names the SDK in its package and the framework stubs in
+`<xmake's global folder>/swift-sdk/<key>/`, so those packages and that folder have to stay in place. The stubs are not in
+the bundle because `swift sdk install` moves it and SwiftPM takes no framework folder relative to it. It holds a copy of
+revenant's NEON headers, which it adds through `includeSearchPaths`: they come as `-I`, not `-isystem`, and Swift sees them
+too. It is made for this machine's copy of Apple's SDK and is not for publishing.
 
 A package is built with the swift.org toolchain of the version of revenant's compiler as the host:
 
@@ -196,7 +197,8 @@ The program links the Swift runtime, libc++ and libc++abi as shared libraries by
 of the system frameworks, because `Foundation.tbd` of a current SDK declares the overlay's Swift symbols and iOS 6 has
 none of them. It names every runtime library, as a copy marked `MH_DEAD_STRIPPABLE_DYLIB`, which `ld` records only when
 the program takes a symbol from it; the copies, `liblinkonly_*.dylib` in the bundle's `link-only/`, are for linking
-only and never go into the product. The program's `LC_RPATH` entries are `/usr/lib/swift`, SwiftPM's `@loader_path` and
+only and never go into the product. The `-l` flags the runtime's package gives an xmake target are left out:
+SwiftPM searches the SDK first, whose stubs of the same names stand for libraries iOS 6 has not. The program's `LC_RPATH` entries are `/usr/lib/swift`, SwiftPM's `@loader_path` and
 the bundle's `@loader_path/`. Of the last two, the dyld of iOS 6 expands only the form with the slash, to the folder of
 the program. The build does not put the libraries there: whoever packages the product does.
 
