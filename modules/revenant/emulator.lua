@@ -544,8 +544,10 @@ end
 function describe_files(folder)
     local described = {}
     for _, file in ipairs(os.files(path.join(folder, "**"))) do
-        table.insert(described, {path = path.relative(file, folder), size = os.filesize(file),
-                                 hash = hash.sha256(file)})
+        if not os.islink(file) then
+            table.insert(described, {path = path.relative(file, folder), size = os.filesize(file),
+                                     hash = hash.sha256(file)})
+        end
     end
     table.sort(described, function (a, b) return byteorder.less(a.path, b.path) end)
     return described
