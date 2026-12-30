@@ -59,9 +59,9 @@ local function context()
     local guest = required("emulator-guest")
     local swiftshader = required("swiftshader")
     local program = path.join(emulator_package:installdir(), "bin", "emulator")
-    local emulated = required("emulated-firmware")
+    local emulated, version = firmware.emulated()
     local rootfs = firmware.rootfs(emulated)
-    local chosen = {identifier = emulator.device_of(emulated:version_str(), emulator.profiles(program)),
+    local chosen = {identifier = emulator.device_of(version, emulator.profiles(program)),
                     version = firmware.system_version(rootfs, "ProductVersion"), build = firmware.system_version(rootfs, "ProductBuildVersion")}
     if not emulator.kernel(program, chosen.build) then
         raise("the emulator emulates no Darwin kernel for %s iOS %s (%s); it has %s", chosen.identifier, chosen.version, chosen.build,

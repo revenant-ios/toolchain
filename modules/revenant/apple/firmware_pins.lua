@@ -23,14 +23,19 @@ local function older(a, b)
     return false
 end
 
-function pinned_firmware(architecture, release)
+local function chosen_pin(architecture, release)
     local chosen
     for _, pin in ipairs(PINNED) do
         if pin.architecture == architecture and not older(pin.release, release) and (not chosen or older(pin.release, chosen.release)) then
             chosen = pin
         end
     end
-    return chosen and chosen.version
+    return chosen
+end
+
+function pinned_firmware(architecture, release)
+    local pin = chosen_pin(architecture, release)
+    return pin and pin.version
 end
 
 function slice_release(architecture, declared)
@@ -41,13 +46,34 @@ function slice_release(architecture, declared)
 end
 
 function firmware_alias(architecture, release)
-    return "iphoneos-firmware-" .. architecture .. "-" .. release
+    local pin = chosen_pin(architecture, release)
+    return "iphoneos-firmware-" .. architecture .. "-" .. (pin and pin.release or release)
+end
+
+function firmware_version_alias(version)
+    for _, pin in ipairs(PINNED) do
+        if pin.version == version then
+            return firmware_alias(pin.architecture, pin.release)
+        end
+    end
+    return "iphoneos-firmware-" .. version
+end
+
+function require_firmware_version(version)
+    add_requires("toolchain@iphoneos-firmware " .. version, {alias = firmware_version_alias(version), host = true})
+end
+
+function emulated_firmware(chosen, architecture, minimum)
+    if chosen and chosen ~= "" then
+        return chosen
+    end
+    return architecture and minimum and pinned_firmware(architecture, minimum)
 end
 
 function require_firmware(architecture, release)
     local version = pinned_firmware(architecture, release)
     if version then
-        add_requires("toolchain@iphoneos-firmware " .. version, {alias = firmware_alias(architecture, release), host = true})
+        require_firmware_version(version)
     end
     return version
 end

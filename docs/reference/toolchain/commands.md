@@ -283,8 +283,10 @@ earliest pinned firmware of the architecture not older than the release, as `mod
 lists them. `-a` is `armv7`, `armv7s` or `arm64`; the default is the configured architecture. The package is installed
 by configuring the project, like every package; this command downloads nothing.
 
-The emulator boots the package the project requires as `emulated-firmware`: `emulate_firmware`, as `release+device`
-(for example `6.1.3+iPhone4.1`), or by default the firmware pinned for the architecture and `apple_minimum`.
+The emulator boots the firmware that `emulate_firmware` names, as `release+device` (for example `6.1.3+iPhone4.1`), or by
+default the firmware pinned for the architecture and `apple_minimum`. A project requires each firmware under one name,
+which `firmware_version_alias` in `modules/revenant/apple/firmware_pins.lua` gives: xmake merges two requirements of one
+package version and keeps the last name.
 
 ## Freeing disk
 
