@@ -180,7 +180,7 @@ end
 local TUNNEL_START = 15000
 
 local function start_tunnel(program, port, udid)
-    local log = path.join(workspace.fresh("iproxy"), "iproxy-" .. port .. ".log")
+    local log = path.join(workspace.run("iproxy"), port .. ".log")
     local iproxy = process.openv(program, {port, "22", "-u", udid}, {stdout = log, stderr = log, detach = true})
     local ended = 0
     local deadline = os.mclock() + TUNNEL_START
@@ -214,23 +214,15 @@ function tunnel(settings, program)
     start_tunnel(program, settings.port, udid)
 end
 
--- The helper holds no secret: it prints the password that ssh passes it in the environment. One per process.
-local askpass_helper
-local function askpass()
-    if not askpass_helper then
-        askpass_helper = path.join(workspace.fresh("askpass"), "askpass")
-        io.writefile(askpass_helper, "#!/bin/sh\nprintf '%s\\n' \"$REVENANT_DEVICE_SECRET\"\n")
-        os.runv("chmod", {"700", askpass_helper})
-    end
-    return askpass_helper
-end
+-- Holds no secret: it prints the password that ssh passes it in the environment.
+local ASKPASS = path.join(os.scriptdir(), "askpass.sh")
 
 local function authenticated(settings, program, argv)
     if settings.password == "" then
         return program, argv, nil
     end
     return program, table.join({"-o", "PubkeyAuthentication=no", "-o", "PreferredAuthentications=keyboard-interactive,password"}, argv),
-           {SSH_ASKPASS = askpass(), SSH_ASKPASS_REQUIRE = "force", REVENANT_DEVICE_SECRET = settings.password}
+           {SSH_ASKPASS = ASKPASS, SSH_ASKPASS_REQUIRE = "force", REVENANT_DEVICE_SECRET = settings.password}
 end
 
 local SYSTEM_DIRECTORIES = {"Applications", "Library", "System", "bin", "etc", "lib", "private", "sbin", "usr", "var"}

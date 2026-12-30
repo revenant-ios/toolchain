@@ -37,6 +37,9 @@ What the toolchain is, and why it is built this way, is in [design](../../explan
 - Tracked files hold no personal data: no device address, hostname, credential or absolute `/Users/<name>/` path.
   Use `$HOME`, placeholders and the gitignored `device.env`, which names the phone in `DEVICE_HOST`, `DEVICE_PORT`,
   `DEVICE_UDID` and `DEVICE_PASSWORD`.
+- A test leaves nothing in `build/scratch`. `workspace.task(name, body)` gives a task a folder of its own, in which
+  `workspace.run` and `workspace.fresh` then work, also in the programs the task starts, and removes it when the body ends
+  or fails; the next run replaces what a killed one left. `suites()` runs every suite this way.
 - A host test or test tool makes no sound, speaks nothing, shows no window, posts no notification and starts no other program
   on the machine, and a device test makes no sound and no vibration on the phone (issue #285).
 - Build output (`build/`, `.xmake/`) is gitignored, and comes back from the package definitions.
