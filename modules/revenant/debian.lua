@@ -161,7 +161,7 @@ local function restart_lines(processes)
     local lines = {}
     for _, process in ipairs(processes) do
         assert(process:match("^[%w_-]+$"), "%q is not a process name", process)
-        table.insert(lines, string.format("killall %s || true", process))
+        table.insert(lines, string.format("[ -n \"${DPKG_ROOT:-}\" ] || killall %s || true", process))
     end
     return lines
 end
@@ -191,7 +191,7 @@ local function link_scripts(names, version)
     assert(tostring(version):match("^[%w%.%+%-~:]+$"), "%s is not a version a maintainer script can compare", tostring(version))
     local apps = {}
     for _, name in ipairs(names) do
-        table.insert(apps, string.format("%s/%s", layout.system_applications(), name))
+        table.insert(apps, string.format("\"${DPKG_ROOT:-}%s/%s\"", layout.system_applications(), name))
     end
     local list = table.concat(apps, " ")
     local restore = {
@@ -225,7 +225,7 @@ local function link_scripts(names, version)
         string.format("        for app in %s; do", list),
         "            if [ -L \"$app\" ]; then rm -rf \"$app.revenant-old\"; fi",
         "        done",
-        "        su mobile -c uicache",
+        "        if [ -z \"${DPKG_ROOT:-}\" ]; then su mobile -c uicache; fi",
         "        ;;",
         "esac",
     }

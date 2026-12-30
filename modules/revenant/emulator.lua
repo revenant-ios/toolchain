@@ -571,7 +571,7 @@ function install_deb(deb, rootfs)
     place(path.join(work, "tree"), rootfs)
     maintainer_script(work, members, "postinst", rootfs, deb, "configure")
     local applications = {}
-    for _, bundle in ipairs(os.dirs(path.join(work, "tree", "Applications", "*.app"))) do
+    for _, bundle in ipairs(os.filedirs(path.join(work, "tree", "Applications", "*.app"))) do
         table.insert(applications, "Applications/" .. path.filename(bundle))
     end
     remove(work)
@@ -579,7 +579,7 @@ function install_deb(deb, rootfs)
 end
 
 function register_application(rootfs, relative)
-    local info = path.join(guest_path(rootfs, relative), "Info.plist")
+    local info = guest_path(rootfs, path.join(relative, "Info.plist"))
     if not os.isfile(info) then
         raise("/%s has no Info.plist, so it is no application SpringBoard can list", relative)
     end
