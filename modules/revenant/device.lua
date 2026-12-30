@@ -127,10 +127,11 @@ function with_scratch(settings, name, body)
             end
         }
     }
-    try { function () run(settings, "rm -rf " .. folder) end }
     if failure then
+        try { function () run(settings, "rm -rf " .. folder) end, catch { function (errors) wprint("%s stays on the phone: %s", folder, tostring(errors)) end } }
         raise("%s", tostring(failure))
     end
+    run(settings, "rm -rf " .. folder)
     return result
 end
 
@@ -176,7 +177,23 @@ local function port_open(host, port)
     end }
 end
 
-function tunnel(settings)
+local TUNNEL_START = 15000
+
+local function start_tunnel(program, port, udid)
+    local log = path.join(workspace.fresh("iproxy"), "iproxy-" .. port .. ".log")
+    local iproxy = process.openv(program, {port, "22", "-u", udid}, {stdout = log, stderr = log, detach = true})
+    local ended = 0
+    local deadline = os.mclock() + TUNNEL_START
+    while ended == 0 and not port_open("127.0.0.1", port) and os.mclock() < deadline do
+        ended = iproxy:wait(100)
+    end
+    iproxy:close()
+    if ended ~= 0 or not port_open("127.0.0.1", port) then
+        raise("%s opened no tunnel on port %s: %s", program, port, io.readfile(log):trim())
+    end
+end
+
+function tunnel(settings, program)
     if settings.host ~= "127.0.0.1" then
         return
     end
@@ -187,27 +204,14 @@ function tunnel(settings)
     if port_open(settings.host, settings.port) then
         return
     end
-    local iproxy = find_tool("iproxy")
-    if not iproxy then
-        return
-    end
+    program = program or assert(find_tool("iproxy"), "iproxy is not installed; brew install libusbmuxd opens the tunnel to the phone").program
     local udid = settings.udid
     if udid == "" then
-        local attached = (try { function () return os.iorunv("idevice_id", {"-l"}) end } or ""):split("%s+")
-        if #attached == 1 then
-            udid = attached[1]
-        end
+        local attached = os.iorunv("idevice_id", {"-l"}):split("%s+")
+        assert(#attached == 1, "nothing listens on port %s, DEVICE_UDID is not set and %d phones are attached", settings.port, #attached)
+        udid = attached[1]
     end
-    if udid == "" then
-        wprint("tunnel on %s is down and DEVICE_UDID is not set", settings.port)
-        return
-    end
-    if serving then
-        try { function () os.runv("pkill", {"-f", "iproxy " .. settings.port .. "[: ]"}) end }
-    end
-    local log = path.join(workspace.fresh("iproxy"), "iproxy-" .. settings.port .. ".log")
-    os.execv("sh", {"-c", string.format("nohup %s %s 22 -u %s > %s 2>&1 &", iproxy.program, settings.port, udid, log)})
-    os.sleep(3000)
+    start_tunnel(program, settings.port, udid)
 end
 
 -- The helper holds no secret: it prints the password that ssh passes it in the environment. One per process.
@@ -496,7 +500,7 @@ function uninstall_command(packages, opt)
         return removal
     end
     return removal .. [[ && while :; do
-state=$(dpkg-query -W -f='${Package}|${Status}|${Depends}\n' 2>/dev/null | grep '|install ok installed|')
+state=$(dpkg-query -W -f='${Package}|${Status}|${Depends}\n' | grep '|install ok installed|')
 removed=
 for p in $(echo "$state" | sed 's/|.*//' | grep -e '^org\.revenant\.libcxx-' -e '^org\.revenant\.swift-runtime-'); do
 if ! echo "$state" | grep -q "$p ("; then dpkg -r $p && removed=1; fi
@@ -566,7 +570,7 @@ end
 
 function installed_packages(settings)
     local installed = {}
-    for line in run(settings, [[dpkg-query -W -f='${Package}|${Status}\n' 2>/dev/null; true]], {capture = true}):gmatch("[^\r\n]+") do
+    for line in run(settings, [[dpkg-query -W -f='${Package}|${Status}\n']], {capture = true}):gmatch("[^\r\n]+") do
         local name, status = line:match("^([^|]+)|(.*)$")
         if name and status:find("install ok installed", 1, true) then
             installed[name] = true
@@ -608,7 +612,12 @@ function runtime_scan(settings, roots)
         return revenant_links(listing)
     end
     if not roots then
-        local scan_command = "for d in " .. LIB .. [[/org.revenant.*-*; do case "$d" in */org.revenant.swift-runtime-[0-9a-f]*|*/org.revenant.libcxx-*) ;; *) grep -l 'org.revenant.swift-runtime-' "$d"/*.dylib 2>/dev/null;; esac; done; true]]
+        local scan_command = "for f in " .. LIB .. [[/org.revenant.*-*/*.dylib; do
+case "$f" in */org.revenant.swift-runtime-[0-9a-f]*|*/org.revenant.libcxx-*) continue;; esac
+[ -e "$f" ] || continue
+grep -q 'org.revenant.swift-runtime-' "$f"
+case $? in 0) echo "$f";; 1) ;; *) exit 2;; esac
+done]]
         for _, file in ipairs(files_of(scan_command)) do
             scan(file)
         end
@@ -623,7 +632,7 @@ function runtime_scan(settings, roots)
         index = index + 1
         if not seen[package] and followed(package) then
             seen[package] = true
-            for _, file in ipairs(files_of(string.format("ls %s/%s/*.dylib 2>/dev/null; true", LIB, package))) do
+            for _, file in ipairs(files_of(string.format("for f in %s/%s/*.dylib; do if [ -e \"$f\" ]; then echo \"$f\"; fi; done", LIB, package))) do
                 for _, link in ipairs(scan(file)) do
                     if link.package ~= package then
                         queue[#queue + 1] = link.package
@@ -663,11 +672,8 @@ function identity_conflicts(settings, stage)
     return conflicts
 end
 
-function log(settings, seconds, text)
-    local syslog = find_tool("idevicesyslog")
-    if not syslog then
-        raise("idevicesyslog is not installed; brew install libimobiledevice reads the phone's log over USB without Xcode")
-    end
+function log(settings, seconds, text, program)
+    program = program or assert(find_tool("idevicesyslog"), "idevicesyslog is not installed; brew install libimobiledevice reads the phone's log over USB without Xcode").program
     local argv = {}
     if settings.udid ~= "" then
         table.join2(argv, {"-u", settings.udid})
@@ -675,6 +681,14 @@ function log(settings, seconds, text)
     if text and text ~= "" then
         table.join2(argv, {"-m", text})
     end
-    os.execv("sh", {"-c", string.format("%s %s <&0 & reader=$!; sleep %d; kill $reader 2>/dev/null; wait $reader 2>/dev/null; true",
-                                       syslog.program, os.args(argv), seconds)})
+    local reader = process.openv(program, argv, {})
+    local ended, status = reader:wait(seconds * 1000)
+    if ended == 0 then
+        reader:kill()
+        reader:wait(-1)
+    end
+    reader:close()
+    if ended ~= 0 then
+        raise("%s ended with %s before the %d seconds were over", program, tostring(status), seconds)
+    end
 end
