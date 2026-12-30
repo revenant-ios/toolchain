@@ -3,6 +3,19 @@ import("fixtures")
 local JOB = "System/Library/LaunchDaemons/org.revenant.home-probe.plist"
 local RESULT = "private/var/mobile/Library/Caches/revenant-home-probe"
 local LAUNCHD_CONF = "private/etc/launchd.conf"
+local PROGRAM = "usr/bin/revenant-home-probe"
+local SOURCE = [[
+#include <stdio.h>
+#include <stdlib.h>
+int main(void)
+{
+    const char *home = getenv("HOME");
+    FILE *result = fopen("/%s", "w");
+    if (!home || !result) return 1;
+    fputs(home, result);
+    return fclose(result) == 0 ? 0 : 1;
+}
+]]
 
 local function job_plist()
     return table.concat({
@@ -13,8 +26,7 @@ local function job_plist()
         "<key>Label</key><string>org.revenant.home-probe</string>",
         "<key>UserName</key><string>mobile</string>",
         "<key>ProgramArguments</key><array>",
-        "<string>/bin/sh</string><string>-c</string>",
-        "<string>echo \"$HOME\" &gt; /var/mobile/Library/Caches/revenant-home-probe</string>",
+        "<string>/" .. PROGRAM .. "</string>",
         "</array>",
         "<key>RunAtLoad</key><true/>",
         "<key>LaunchOnlyOnce</key><true/>",
@@ -39,6 +51,12 @@ function failures(opt)
     local job = emulator.guest_path(rootfs, "/" .. JOB)
     os.mkdir(path.directory(job))
     io.writefile(job, job_plist())
+    local source = path.join(folder, "home.c")
+    io.writefile(source, SOURCE:format(RESULT))
+    local probe = emulator.guest_path(rootfs, "/" .. PROGRAM)
+    os.mkdir(path.directory(probe))
+    os.vrunv(opt.clang, {"-target", "armv7-apple-ios6.0", "-isysroot", opt.sdk, "-fuse-ld=" .. opt.ld64, source, "-o", probe})
+    os.vrunv(opt.ldid, {"-S", probe})
     local conf = emulator.guest_path(rootfs, "/" .. LAUNCHD_CONF)
     os.mkdir(path.directory(conf))
     local existing = os.isfile(conf) and io.readfile(conf) or ""
@@ -46,8 +64,8 @@ function failures(opt)
     local result = emulator.guest_path(rootfs, "/" .. RESULT)
     local booted = emulator.boot({emulator = program, rootfs = rootfs, identifier = "iPhone4,1", run = folder,
                                   cache = path.join(folder, "host-cache"), tmpdir = path.join(folder, "tmp"),
-                                  network = "isolated", scale = emulator.TIME_SCALE, deadline = 900,
-                                  stop = function () return os.isfile(result) end})
+                                  network = "isolated", jailbroken = true, deadline = 900,
+                                  stop = function () return os.isfile(result) and os.filesize(result) > 0 end})
     local home = os.isfile(result) and io.readfile(result):trim() or nil
     if home ~= "/var/mobile" then
         table.insert(found, "a UserName=mobile job sees HOME=/var/mobile, read " .. tostring(home) ..

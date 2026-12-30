@@ -12,11 +12,10 @@ local MODES = 'add_rules("mode.release", "mode.releasedbg", "mode.debug")'
 local CONTROL = "Package: org.revenant.porttest\nName: Port test\nArchitecture: iphoneos-arm\nDescription: a port the tests build\n"
 
 local PROJECT = [[
-local revenant = "%s"
-add_repositories("toolchain " .. revenant)
-includes(path.join(revenant))
+local toolchain = "%s"
+includes(path.join(toolchain, "includes", "toolchain"))
+includes(path.join(toolchain, "includes", "apple-ios"))
 set_config("apple_minimum", "6.0")
-includes(path.join(revenant, "includes", "apple-ios"))
 set_allowedplats("iphoneos")
 set_allowedarchs("iphoneos|armv7")
 set_defaultplat("iphoneos")
@@ -29,22 +28,22 @@ target("probe")
 %s
 ]]
 
-local function port(folder, name, source, head, body)
+local function port(folder, toolchain, name, source, head, body)
     local at = path.join(folder, name)
     os.mkdir(at)
     io.writefile(path.join(at, "main.c"), source)
     io.writefile(path.join(at, "control"), CONTROL)
-    io.writefile(path.join(at, "xmake.lua"), string.format(PROJECT, folder .. "/revenant", head or "", body or ""))
+    io.writefile(path.join(at, "xmake.lua"), string.format(PROJECT, toolchain, head or "", body or ""))
     return at
 end
 
 function failures(opt)
     local found = {}
     local folder = fixtures.scratch()
-    local copy = fixtures.repository(folder)
+    local envs = fixtures.published(folder, opt.toolchain)
 
-    local plain = port(folder, "plain", MAIN)
-    local refused = fixtures.refusal(function () fixtures.build(plain) end)
+    local plain = port(folder, opt.toolchain, "plain", MAIN)
+    local refused = fixtures.refusal(function () fixtures.build(plain, envs) end)
     if refused then
         table.insert(found, "a daemon port that calls nothing an old release lacks must build: " .. refused)
     elseif #os.files(path.join(plain, "build", "**", "probe")) == 0 then
@@ -53,7 +52,7 @@ function failures(opt)
 
     for _, case in ipairs({{"later", LATER, "apple%-compat::dispatch_activate"},
                            {"locked", LOCKED, "revenant@libcxx"}}) do
-        local told = fixtures.refusal(function () fixtures.build(port(folder, case[1], case[2])) end)
+        local told = fixtures.refusal(function () fixtures.build(port(folder, opt.toolchain, case[1], case[2]), envs) end)
         if not told then
             table.insert(found, string.format("a port calling %s must be refused at %s", case[1], "iOS 6.0"))
         elseif not told:find(case[3]) then
@@ -64,8 +63,8 @@ function failures(opt)
         local binary = os.files(path.join(at, "build", "iphoneos", "armv7", mode, "probe"))[1]
         return binary and os.iorunv("nm", {binary})
     end
-    local released = port(folder, "released", RELEASED, MODES)
-    refused = fixtures.refusal(function () fixtures.build(released, "debug") end)
+    local released = port(folder, opt.toolchain, "released", RELEASED, MODES)
+    refused = fixtures.refusal(function () fixtures.build(released, envs, "debug") end)
     local kept = not refused and names(released, "debug")
     if refused then
         table.insert(found, "the release-mode port must build in debug mode: " .. refused)
@@ -75,7 +74,7 @@ function failures(opt)
         table.insert(found, "a debug build must keep the function nothing references, the control for the release builds")
     else
         for _, mode in ipairs({"release", "releasedbg"}) do
-            refused = fixtures.refusal(function () fixtures.build(released, mode) end)
+            refused = fixtures.refusal(function () fixtures.build(released, envs, mode) end)
             local symbols = not refused and names(released, mode)
             if refused then
                 table.insert(found, string.format("a port that sets no strip must build in mode.%s: %s", mode, refused))
@@ -86,7 +85,7 @@ function failures(opt)
             end
         end
     end
-    local told = fixtures.refusal(function () fixtures.build(port(folder, "stripped", RELEASED, MODES, '    set_strip("all")'), "release") end)
+    local told = fixtures.refusal(function () fixtures.build(port(folder, opt.toolchain, "stripped", RELEASED, MODES, '    set_strip("all")'), envs, "release") end)
     if not told then
         table.insert(found, 'a port that sets strip "all" itself must be refused in mode.release')
     elseif not told:find("arrived stripped", 1, true) then

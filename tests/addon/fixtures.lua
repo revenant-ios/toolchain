@@ -165,37 +165,7 @@ function refusal(action)
     return errors
 end
 
-local function working_tree(source, paths, destination, prefix)
-    local listed = os.iorunv("git", table.join({"-C", source, "ls-files", "-c", "-o", "--exclude-standard", "--"}, paths))
-    for _, file in ipairs(listed:split("\n", {plain = true})) do
-        file = file:trim()
-        if file:startswith(prefix) and os.isfile(path.join(source, file)) then
-            local relative = file:sub(#prefix + 1)
-            os.mkdir(path.directory(path.join(destination, relative)))
-            os.cp(path.join(source, file), path.join(destination, relative))
-        end
-    end
-end
-
-local function commit(folder)
-    for _, argv in ipairs({{"init", "-q", "-b", "main"}, {"add", "-A"},
-                           {"-c", "user.name=revenant", "-c", "user.email=revenant@example.com", "commit", "-q", "-m", "the working tree"}}) do
-        os.vrunv("git", table.join({"-C", folder}, argv))
-    end
-    return os.iorunv("git", {"-C", folder, "rev-parse", "HEAD"}):trim()
-end
-
-function repository(folder)
-    local toolchain = path.directory(path.directory(path.absolute(os.scriptdir())))
-    local top = path.directory(toolchain)
-    local copy = path.join(folder, "revenant")
-    os.mkdir(copy)
-    working_tree(top, {"packages", "toolchain"}, copy, "")
-    commit(copy)
-    return copy
-end
-
-function build(at, mode)
-    os.vrunv(os.programfile(), table.join({"f", "-P", at, "-p", "iphoneos", "-a", "armv7", "-y"}, mode and {"-m", mode} or {}), {curdir = at})
-    os.vrunv(os.programfile(), {"build", "-P", at, "-y"}, {curdir = at})
+function build(at, envs, mode)
+    os.vrunv(os.programfile(), table.join({"f", "-P", at, "-p", "iphoneos", "-a", "armv7", "-y"}, mode and {"-m", mode} or {}), {curdir = at, envs = envs})
+    os.vrunv(os.programfile(), {"build", "-P", at, "-y"}, {curdir = at, envs = envs})
 end

@@ -4,11 +4,10 @@ local CONTROL = "Package: org.revenant.tweaktest\nName: Tweak test\nArchitecture
 local FILTER = '{ Filter = { Bundles = ( "com.apple.Preferences" ); }; }\n'
 
 local PROJECT = [[
-local revenant = "%s"
-add_repositories("toolchain " .. revenant)
-includes(path.join(revenant))
+local toolchain = "%s"
+includes(path.join(toolchain, "includes", "toolchain"))
+includes(path.join(toolchain, "includes", "apple-ios"))
 set_config("apple_minimum", "6.0")
-includes(path.join(revenant, "includes", "apple-ios"))
 set_allowedplats("iphoneos")
 set_allowedarchs("iphoneos|armv7")
 set_defaultplat("iphoneos")
@@ -23,7 +22,7 @@ target("safearea")
     set_values("revenant.control", "control")
 ]]
 
-local function tweak(folder, device)
+local function tweak(folder, toolchain, device)
     local at = path.join(folder, "safearea")
     os.mkdir(at)
     os.cp(path.join(device, "safearea-tweak.m"), path.join(at, "safearea-tweak.m"))
@@ -31,18 +30,18 @@ local function tweak(folder, device)
     os.cp(path.join(device, "check.h"), path.join(at, "check.h"))
     io.writefile(path.join(at, "control"), CONTROL)
     io.writefile(path.join(at, "safearea.plist"), FILTER)
-    io.writefile(path.join(at, "xmake.lua"), string.format(PROJECT, folder .. "/revenant"))
+    io.writefile(path.join(at, "xmake.lua"), string.format(PROJECT, toolchain))
     return at
 end
 
 function failures(opt)
     local found = {}
     local folder = fixtures.scratch()
-    local copy = fixtures.repository(folder)
-    local device = path.join(copy, "tests", "addon", "tweak")
+    local envs = fixtures.published(folder, opt.toolchain)
+    local device = path.join(opt.addon, "tweak")
 
-    local at = tweak(folder, device)
-    local refused = fixtures.refusal(function () fixtures.build(at) end)
+    local at = tweak(folder, opt.toolchain, device)
+    local refused = fixtures.refusal(function () fixtures.build(at, envs) end)
     if refused then
         table.insert(found, "a tweak built with the tweak rule, out of a source this repository already trusts on the device, must build: " .. refused)
     else
@@ -52,7 +51,7 @@ function failures(opt)
         end
 
         local installdir = path.join(folder, "installed")
-        local install_refused = fixtures.refusal(function () os.vrunv(os.programfile(), {"install", "-P", at, "-o", installdir, "-y"}, {curdir = at}) end)
+        local install_refused = fixtures.refusal(function () os.vrunv(os.programfile(), {"install", "-P", at, "-o", installdir, "-y"}, {curdir = at, envs = envs}) end)
         local library = path.join(installdir, "Library", "MobileSubstrate", "DynamicLibraries", "safearea.dylib")
         local filter = path.join(installdir, "Library", "MobileSubstrate", "DynamicLibraries", "safearea.plist")
         if install_refused then
