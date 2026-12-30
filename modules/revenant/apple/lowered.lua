@@ -1164,9 +1164,6 @@ local function merged_ranges(ranges)
     for _, range in ipairs(ranges) do
         local last = merged[#merged]
         if last and range.start <= last.stop and not range.remove and not last.remove then
-            if range.before then
-                raise("a range that adds %s overlaps the one before it", range.before)
-            end
             last.stop = math.max(last.stop, range.stop)
         else
             table.insert(merged, {start = range.start, stop = range.stop, remove = range.remove, before = range.before, after = range.after})
@@ -1453,6 +1450,17 @@ local function find_outside_comments(text, pattern, position, spans)
     end
 end
 
+local function with_weak_imports(text, classes)
+    for _, class in ipairs(classes) do
+        local at = find_outside_comments(text, "@interface%s+" .. class .. "%s*[:<]", 1, comment_spans(text))
+        if not at then
+            raise("the lowered header lost the declaration of %s", class)
+        end
+        text = text:sub(1, at - 1) .. "__attribute__((weak_import))\n" .. text:sub(at)
+    end
+    return text
+end
+
 local function inline_definition(text, start, hit, stop, spans)
     local _, specifier_stop = text:find("^%s*static%s+inline", start)
     if not specifier_stop or text:find("^%s*%(%(", hit.position + #hit.word) then
@@ -1482,7 +1490,7 @@ local function lowering_of(text, implemented, declarations)
             table.insert(hits, {position = position, word = word, kind = "function"})
         end
     end
-    local ranges = {}
+    local ranges, weakly = {}, {}
     local markers = implemented.markers
     local annotations = markers and markers.annotations
     local function lower(start, stop, remove)
@@ -1500,13 +1508,11 @@ local function lowering_of(text, implemented, declarations)
             local first = statement_start(text, position, true, true)
             local category = text:match("^%s*%(", stop + 1) ~= nil
             if first and (not category or adopts_lowered_protocol(text, stop, implemented)) and not (implemented.weak_classes and implemented.weak_classes[class]) then
-                local last = text:find("\n", stop, true) or #text
-                local weak = not category and implemented.weak_imports and implemented.weak_imports[class]
-                for _, piece in ipairs(pieces_of(text, first, weak and position - 1 or last)) do
+                for _, piece in ipairs(pieces_of(text, first, text:find("\n", stop, true) or #text)) do
                     lower(piece[1], piece[2])
                 end
-                if weak then
-                    table.insert(ranges, {start = position, stop = last, before = "__attribute__((weak_import))\n"})
+                if not category and implemented.weak_imports and implemented.weak_imports[class] then
+                    table.insert(weakly, class)
                 end
             end
             local block_end = block_end_of(text, stop)
@@ -1743,7 +1749,7 @@ local function lowering_of(text, implemented, declarations)
             uses["$" .. word] = true
         end
     end
-    return apply_ranges(text, merged, annotations), uses
+    return with_weak_imports(apply_ranges(text, merged, annotations), weakly), uses
 end
 
 function lower_header(text, implemented)
