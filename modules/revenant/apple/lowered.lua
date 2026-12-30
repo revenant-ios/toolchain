@@ -2502,16 +2502,14 @@ end
 function read_all_members()
     local set = merge_sets(read_members(), read_device_members())
     set.weak_classes = {}
-    for _, name in ipairs(flat_classes.weak_class_names()) do
+    for _, name in ipairs(flat_classes.class_names()) do
         set.weak_classes[name] = true
     end
     for _, rows in pairs(runtime_guards.guards()) do
         for symbol in pairs(rows) do
             local class = symbol:match("^_OBJC_CLASS_%$_(.+)$")
             if class then
-                if not flat_classes.is_exported(class) then
-                    set.weak_classes[class] = true
-                end
+                set.weak_classes[class] = true
             elseif not symbol:find("^_OBJC_") then
                 set.globals[symbol:sub(2)] = nil
                 set.functions[symbol:sub(2)] = nil
