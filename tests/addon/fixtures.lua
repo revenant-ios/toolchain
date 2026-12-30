@@ -22,7 +22,7 @@ end
 
 function object(folder, name, source)
     io.writefile(path.join(folder, name .. ".c"), source)
-    run(folder, "xcrun", {"clang", "-target", "armv7-apple-ios6.0", "-Wno-incompatible-sysroot", "-fvisibility=hidden", "-c", name .. ".c", "-o", name .. ".o"})
+    run(folder, "xcrun", {"clang", "-target", "armv7-apple-ios6.0", "-fvisibility=hidden", "-c", name .. ".c", "-o", name .. ".o"})
     return path.join(folder, name .. ".o")
 end
 
@@ -33,7 +33,7 @@ end
 
 function link(folder, ld64, output, triple, source, extra)
     local linker = triple:startswith("armv7") and ld64 or "ld"
-    run(folder, "xcrun", table.join({"clang", "-target", triple, "-Wno-incompatible-sysroot", "-fuse-ld=" .. linker,
+    run(folder, "xcrun", table.join({"clang", "-target", triple, "-fuse-ld=" .. linker,
                                      "-nostdlib", "-L.", "-lSystem"}, extra or {}, {"-o", output, source}))
     return path.join(folder, output)
 end

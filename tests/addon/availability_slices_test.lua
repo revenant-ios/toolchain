@@ -24,7 +24,7 @@ function failures(opt)
 
     local function build(name, args)
         local log = path.join(folder, name .. ".log")
-        local code = os.execv(opt.clang, table.join({"-Werror=unguarded-availability", "-Wno-incompatible-sysroot", "-isysroot", opt.sdk}, args, {probe, "-o", path.join(folder, name)}),
+        local code = os.execv(opt.clang, table.join({"-Werror=unguarded-availability", "-isysroot", opt.sdk}, args, {probe, "-o", path.join(folder, name)}),
                               {try = true, stdout = log, stderr = log})
         return code == 0, io.readfile(log) or ""
     end

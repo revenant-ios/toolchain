@@ -17,7 +17,7 @@ function failures(opt)
 
     local function compile(name, flags, extra)
         local log = path.join(folder, name .. ".log")
-        local args = table.join({"-fobjc-arc", "-Werror", "-Wno-incompatible-sysroot", "-target", "armv7-apple-ios6.0",
+        local args = table.join({"-fobjc-arc", "-Werror", "-target", "armv7-apple-ios6.0",
                                  "-miphoneos-version-min=6.0", "-isysroot", opt.sdk}, flags, extra, {probe})
         local code = os.execv(opt.clang, table.join(args, {"-o", path.join(folder, name)}), {try = true, stdout = log, stderr = log})
         return code == 0, io.readfile(log) or ""
@@ -26,8 +26,7 @@ function failures(opt)
     local function encoding(name, flags)
         local ll = path.join(folder, name .. ".ll")
         local code = os.execv(opt.clang, table.join({"-S", "-emit-llvm", "-fobjc-arc", "-target", "armv7-apple-ios6.0",
-                                                    "-miphoneos-version-min=6.0", "-isysroot", opt.sdk,
-                                                    "-Wno-incompatible-sysroot"}, flags, {probe, "-o", ll}),
+                                                    "-miphoneos-version-min=6.0", "-isysroot", opt.sdk}, flags, {probe, "-o", ll}),
                               {try = true, stdout = path.join(folder, name .. ".ll.log"), stderr = path.join(folder, name .. ".ll.log")})
         if code ~= 0 then
             return nil

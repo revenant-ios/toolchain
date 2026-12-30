@@ -30,7 +30,7 @@ local function build(folder, opt, swift, architecture, deployment)
     local modules = path.join(work, "embedded")
     swift.build_module({swiftc = path.join(opt.swift, "bin", "swiftc"), source = source, architecture = architecture,
                         deployment = deployment, sdk = opt.sdk, output = modules, workdir = work})
-    local common = {"-target", swift.triple(architecture, deployment), "-isysroot", opt.sdk, "-Wno-incompatible-sysroot", "-w",
+    local common = {"-target", swift.triple(architecture, deployment), "-isysroot", opt.sdk, "-w",
                     "-mlinker-version=" .. fixtures.linker_version(opt.ld64)}
     local objects = {}
     local tables = swift.unicode_tables(source)

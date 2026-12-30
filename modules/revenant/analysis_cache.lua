@@ -4,6 +4,10 @@ import("exclusive")
 
 local STALE_AFTER = 3600
 
+function staging_path(parent)
+    return path.join(parent, string.format(".analysis-%d-%s", os.getpid(), hash.uuid4()))
+end
+
 function store_root(opt)
     return opt and opt.store or cache.store()
 end
@@ -101,7 +105,7 @@ local function merge(source, target)
     local parent = path.directory(target)
     os.mkdir(parent)
     sweep(parent)
-    local staging = path.join(parent, ".analysis-" .. hash.uuid():sub(1, 8))
+    local staging = staging_path(parent)
     local count, failure = 0, nil
     try {
         function ()
@@ -165,7 +169,7 @@ local function materialize(source, target)
     local parent = path.directory(target)
     os.mkdir(parent)
     sweep(parent)
-    local staging = path.join(parent, ".analysis-" .. hash.uuid():sub(1, 8))
+    local staging = staging_path(parent)
     local count, failure = 0, nil
     try {
         function ()
@@ -219,7 +223,7 @@ function write_shared(folder, name, text, opt)
     local parent = path.directory(source)
     os.mkdir(parent)
     sweep(parent)
-    local staging = path.join(parent, ".analysis-" .. hash.uuid():sub(1, 8))
+    local staging = staging_path(parent)
     local written, failure = false, nil
     try {
         function ()

@@ -687,7 +687,7 @@ local function kept_text(file)
 end
 
 local function store(file, text)
-    local partial = file .. "." .. hash.uuid4()
+    local partial = string.format("%s.%d-%s", file, os.getpid(), hash.uuid4())
     io.writefile(partial, text)
     os.mv(partial, file)
 end

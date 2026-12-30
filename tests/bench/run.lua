@@ -36,7 +36,7 @@ end
 
 local function compile(opt, name, folder)
     local common = {"-target", triple, "-miphoneos-version-min=6.0", "-isysroot", opt.sdk,
-                    "-Wno-incompatible-sysroot", "-I", path.join(helper, "include")}
+                    "-I", path.join(helper, "include")}
     local units = {}
     for _, source in ipairs(WORKLOADS[name].sources) do
         table.insert(units, path.join(workloads, source))

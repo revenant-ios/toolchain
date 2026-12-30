@@ -40,7 +40,7 @@ function failures(opt)
     if #found == 0 then
         io.writefile(path.join(folder, "prog.c"), SOURCE)
         fixtures.run(folder, opt.clang, {"-target", "armv7-apple-ios6.0", "-mcpu=cortex-a9", "-mfpu=neon", "-O2", "-isysroot", opt.sdk,
-                                         "-Wno-incompatible-sysroot", "-w", "prog.c", "-o", "bench"})
+                                         "-w", "prog.c", "-o", "bench"})
         local hot = symbol_address(folder, nm, "_hot")
         local main = symbol_address(folder, nm, "_main")
         if not hot or not main then

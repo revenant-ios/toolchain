@@ -20,6 +20,11 @@ function failures(opt)
             table.insert(found, "an ignored build folder of the checkout, or of a folder of its first two levels, is a build output: " .. dir)
         end
     end
+    local analysis = import("analysis_cache", {rootdir = opt.modules, anonymous = true})
+    local staging = analysis.staging_path(folder)
+    if not path.filename(staging):find("-" .. os.getpid() .. "-", 1, true) or staging == analysis.staging_path(folder) then
+        table.insert(found, "a staging name must hold the process id, since xmake seeds its uuids with the clock alone: " .. staging)
+    end
     os.tryrm(folder)
     return found
 end
