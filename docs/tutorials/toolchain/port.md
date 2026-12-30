@@ -4,7 +4,7 @@ A port is an ordinary xmake project that includes the toolchain. This tutorial b
 
 ## Machine
 
-    brew install xmake llvm
+    brew install xmake
     xcode-select --install
 
 Then clone the repository. The toolchain needs no other install.

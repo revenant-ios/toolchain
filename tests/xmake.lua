@@ -1,6 +1,6 @@
 local addon = path.join(os.scriptdir(), "addon")
 local toolchain = path.directory(os.scriptdir())
-add_requires("toolchain@ld64 956.6.1", {alias = "ld64"})
+add_requires("toolchain@ld64 956.6.2", {alias = "ld64"})
 add_requires("toolchain@ldid 2.1.5-procursus7+23.gaf86971", {alias = "ldid"})
 add_requires("toolchain@iphoneos-sdk 26.2", {alias = "iphoneos-sdk"})
 add_requires("toolchain@llvm 21.1.6", {alias = "llvm"})
