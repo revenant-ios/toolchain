@@ -3,6 +3,7 @@ import("cache")
 
 local SDK_VARIABLE = "REVENANT_GEN_SDK"
 local CORPUS_VARIABLE = "REVENANT_CORPUS_ROOT"
+local TASK_VARIABLE = "REVENANT_TASK_SCRATCH"
 
 function home()
     return cache.root()
@@ -12,16 +13,53 @@ function scratch()
     return path.join(config.builddir({absolute = true}), "scratch")
 end
 
+local function current()
+    local given = os.getenv(TASK_VARIABLE)
+    return given and given ~= "" and given or scratch()
+end
+
 function run(...)
-    local folder = path.join(scratch(), ...)
+    local folder = path.join(current(), ...)
     os.mkdir(folder)
     return folder
 end
 
 function fresh(name)
-    local folder = path.join(scratch(), string.format("%s.%d-%s", name, os.getpid(), hash.uuid4():sub(1, 8):lower()))
+    local folder = path.join(current(), string.format("%s.%d-%s", name, os.getpid(), hash.uuid4():sub(1, 8):lower()))
     os.mkdir(folder)
     return folder
+end
+
+local function discard(folder)
+    if os.isdir(folder) then
+        os.runv("chmod", {"-R", "u+w", folder})
+        os.rm(folder)
+    end
+end
+
+function task(name, body)
+    local folder = path.join(current(), "task-" .. name)
+    discard(folder)
+    os.mkdir(folder)
+    local outer = os.getenv(TASK_VARIABLE)
+    local failure
+    os.setenv(TASK_VARIABLE, folder)
+    local returned = try {
+        function ()
+            return body(folder)
+        end,
+        catch {
+            function (errors)
+                failure = errors
+            end
+        }
+    }
+    os.setenv(TASK_VARIABLE, outer or "")
+    discard(folder)
+    if failure then
+        raise(failure)
+    end
+    return returned
 end
 
 function corpus(...)

@@ -67,7 +67,9 @@ function suites(name, list, packages, group, own, folder)
             local failures = {}
             try {
                 function ()
-                    failures = import(suite, {rootdir = dir, anonymous = true}).failures(arguments)
+                    failures = import("revenant.workspace", {anonymous = true}).task(target:name() .. "-" .. suite, function ()
+                        return import(suite, {rootdir = dir, anonymous = true}).failures(arguments)
+                    end)
                 end,
                 catch {
                     function (raised)
