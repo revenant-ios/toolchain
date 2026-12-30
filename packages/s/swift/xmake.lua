@@ -4,8 +4,8 @@ package("swift")
     set_description("The Swift compiler of a release, built from the patched branch of revenant-ios/swift with the changes an iOS older than the compiler's own minimum needs: the frontend takes a Swift runtime the program carries, the driver stops refusing those releases, and availability is checked against -availability-target-version; with the sources the runtime is built from, the regular expression sources and the legacy type layouts of the armv7 runtime")
     set_license("Apache-2.0 WITH Swift-exception")
 
-    add_urls("https://github.com/revenant-ios/swift/releases/download/swift-6.4.0-RELEASE-57d0c18-macos-arm64/swift-6.4.0-RELEASE-57d0c18-macos-arm64.tar.xz")
-    add_versions("6.4.0", "cee9599381d9fd0831181b15b6f237e211d5bd9692e14c5ae7e85ca420d646a1")
+    add_urls("https://github.com/revenant-ios/swift/releases/download/swift-6.4.0-RELEASE-e297bba-macos-arm64/swift-6.4.0-RELEASE-e297bba-macos-arm64.tar.xz")
+    add_versions("6.4.0", "15f42a556795fc9903241370239f4b0e364dbc22cee8a93af9a077649dfa9b84")
 
     on_install("@macosx|arm64", function (package)
         os.vcp("*", package:installdir(), {symlink = true})
@@ -59,5 +59,17 @@ package("swift")
         ok, text = run(table.join({"-###", "-availability-target-version", "17.0"}, client))
         assert(ok and text:find("-availability-target-version 17.0", 1, true),
                "the driver must forward -availability-target-version to the frontend: " .. text)
+        io.writefile(path.join(folder, "Resilient.swift"), "public struct Dated { var seconds: Builtin.Int64 }\n")
+        io.writefile(path.join(folder, "holder.swift"), "import Resilient\nprecedencegroup AssignmentPrecedence { assignment: true }\n"
+                     .. "public final class Holder { var date: Dated; init(date: __owned Dated) { self.date = date } }\n")
+        io.writefile(path.join(folder, "layouts.yaml"), "Name:            Resilient\nDecls:\n  - Name:            9Resilient5DatedV\n"
+                     .. "    Size:            8\n    Alignment:       8\n    ExtraInhabitants: 0\n")
+        local common = {"-frontend", "-target", "armv7-apple-ios6.0", "-parse-stdlib", "-current-swift-runtime"}
+        os.vrunv(frontend, table.join(common, {"-enable-library-evolution", "-emit-module", "-module-name", "Resilient", "-emit-module-path",
+                                               path.join(folder, "Resilient.swiftmodule"), path.join(folder, "Resilient.swift")}))
+        local lowered = os.iorunv(frontend, table.join(common, {"-enable-objc-interop", "-read-legacy-type-info-path=" .. path.join(folder, "layouts.yaml"),
+                                                                "-I", folder, "-emit-ir", "-module-name", "Client", path.join(folder, "holder.swift")}))
+        assert(lowered:find("@_DATA__TtC6Client6Holder = [^\n]*{ i32 %d+, i32 8, i32 16,"),
+               "at iOS 6.0 a class with a field of a resilient type must carry its size, because the Objective-C runtime of that release does not compute it")
         os.tryrm(folder)
     end)

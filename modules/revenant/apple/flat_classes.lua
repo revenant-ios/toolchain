@@ -30,8 +30,6 @@ local STUBBED = {
     },
 }
 
-local EXPORTED = {NSAttributedStringMarkdownParsingOptions = true, NSAttributedStringMarkdownSourcePosition = true, NSDimension = true, NSISO8601DateFormatter = true, NSMeasurement = true, NSURLComponents = true, NSURLQueryItem = true, NSURLSessionWebSocketMessage = true, UIPointerEffect = true, UIPointerShape = true, UIPointerStyle = true, UISymbolEffectCompletionContext = true, NSSymbolBounceEffect = true, NSSymbolEffect = true, NSSymbolEffectOptions = true, NSSymbolPulseEffect = true, NSSymbolScaleEffect = true, NSSymbolVariableColorEffect = true}
-
 local function symbol_of(entry, name)
     if entry.functions then
         return "_" .. name
@@ -54,20 +52,6 @@ function class_names()
         end
     end
     return names
-end
-
-function weak_class_names()
-    local names = {}
-    for _, name in ipairs(class_names()) do
-        if not EXPORTED[name] then
-            table.insert(names, name)
-        end
-    end
-    return names
-end
-
-function is_exported(name)
-    return EXPORTED[name] == true
 end
 
 function stubbed_symbols()
@@ -148,14 +132,6 @@ function link_flags(out)
         table.join2(flags, {"-Xlinker", "-U", "-Xlinker", symbol})
     end
     return flags
-end
-
-function flat_symbols()
-    local symbols = {}
-    for _, symbol in ipairs(stubbed_symbols()) do
-        symbols[symbol] = true
-    end
-    return symbols
 end
 
 function app_link_flags(sdk, out)
