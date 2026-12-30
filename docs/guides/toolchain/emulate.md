@@ -73,9 +73,8 @@ A boot that never ran the command says where it stopped: the emulator, a process
 
 ## Devices and releases
 
-The emulator boots the `iphoneos-firmware` package the project requires as `emulated-firmware`. `emulate_firmware`
-names it as `release+device`, for example `6.1.3+iPhone4.1`; without it, the firmware pinned for the configured
-architecture and `apple_minimum` is booted. The emulator refuses a device without a profile, or a release whose Darwin
+The emulator boots an `iphoneos-firmware` package the project requires. `emulate_firmware` names it as `release+device`,
+for example `6.1.3+iPhone4.1`; without it, the firmware pinned for the configured architecture and `apple_minimum` is booted. The emulator refuses a device without a profile, or a release whose Darwin
 it does not emulate, with the reason.
 
 The first run of a firmware takes its root filesystem from the package, marks Setup Assistant done, and boots it once past the data migration. The result is a golden image under `.cache/emulator/golden.noindex/`, keyed by device, build and the emulator package. Each run after that clones it, so the first run is slow and the rest are not. The golden image's name is a link to a generation folder: a new golden image is built beside the old one and published by swapping the link, and a reader keeps the generation it holds. A generation that a new one replaces stays for `REVENANT_GENERATION_GRACE` seconds (an hour by default) and then goes once nothing holds it. A golden image of an older emulator package is retired when the new one is made, by the same rule.

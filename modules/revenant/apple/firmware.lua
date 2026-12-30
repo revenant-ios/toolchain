@@ -6,10 +6,14 @@ import("objc")
 import("dyld")
 import("firmware_pins")
 
+function version_of(package)
+    return package.version_str and package:version_str() or package:requirestr():match("%s(%S+)$")
+end
+
 function rootfs(package)
     local folder = path.join(package:installdir(), "rootfs")
     if not os.isfile(path.join(folder, "System", "Library", "CoreServices", "SystemVersion.plist")) then
-        raise("the %s %s package holds no root filesystem at %s; configure again and xmake installs it", package:name(), package:version_str(), folder)
+        raise("the %s %s package holds no root filesystem at %s; configure again and xmake installs it", package:name(), version_of(package), folder)
     end
     return folder
 end
@@ -24,6 +28,18 @@ function required(architecture, release)
         raise("the project requires no %s; require_firmware(\"%s\", \"%s\") from modules/revenant/apple/firmware_pins.lua requires it", alias, architecture, release)
     end
     return package
+end
+
+function emulated()
+    local version = firmware_pins.emulated_firmware(config.get("emulate_firmware"), config.get("arch"), config.get("apple_minimum"))
+    if not version then
+        raise("no firmware is pinned for %s and iOS %s, so none is emulated; name one with --emulate_firmware=release+device", tostring(config.get("arch")), tostring(config.get("apple_minimum")))
+    end
+    local package = project.required_package(firmware_pins.firmware_version_alias(version))
+    if not package then
+        raise("the project requires no iphoneos-firmware %s to emulate; add includes(\"<toolchain>/includes/emulate\") after includes(\"<toolchain>/includes/apple-ios\")", version)
+    end
+    return package, version
 end
 
 function cache_of(architecture, release)
@@ -45,7 +61,7 @@ end
 function kernelcache(package)
     local file = path.join(package:installdir(), "kernelcache")
     if not os.isfile(file) then
-        raise("the %s %s package holds no kernelcache at %s", package:name(), package:version_str(), file)
+        raise("the %s %s package holds no kernelcache at %s", package:name(), version_of(package), file)
     end
     return file
 end
