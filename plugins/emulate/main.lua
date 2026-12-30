@@ -125,6 +125,13 @@ local function install(ctx)
     return applications
 end
 
+local function keep_results(results, folder)
+    os.mkdir(folder)
+    for _, file in ipairs(os.files(path.join(results, "*"))) do
+        os.cp(file, folder .. path.sep())
+    end
+end
+
 local function run(ctx, argv)
     local refusal = emulator.timing_refusal(timing(), tonumber(option.get("scale")) or emulator.TIME_SCALE)
     if refusal then
@@ -151,7 +158,7 @@ local function run(ctx, argv)
             local verdict = emulator.verdict(boot.state, results, {frame = boot.frame, errors = boot.errors,
                                                                    scale = boot.scale, host_seconds = boot.seconds,
                                                                    reports = reports, lean = true})
-            os.cp(results, path.join(folder, "results"))
+            keep_results(results, path.join(folder, "results"))
             for _, report in ipairs(reports) do
                 os.cp(report.file, path.join(folder, "results", "reports", path.filename(report.file)))
                 report.file = path.join(folder, "results", "reports", path.filename(report.file))
@@ -211,7 +218,7 @@ local function launch(ctx, identifier, steps)
     local booted = booter(ctx)(table.join(ctx, {rootfs = rootfs, run = folder, stop = driver.stop, perf = true}))
     local instructions = emulator.launch_instructions(booted.log)
     local visible = emulator.last_visible_pixels(booted.log)
-    os.cp(results, path.join(folder, "results"))
+    keep_results(results, path.join(folder, "results"))
     local reports = emulator.reports(rootfs)
     for _, report in ipairs(reports) do
         os.cp(report.file, path.join(folder, "results", "reports", path.filename(report.file)))
