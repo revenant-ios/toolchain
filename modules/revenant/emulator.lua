@@ -6,7 +6,6 @@ import("apple.macho")
 import("gdb")
 import("workspace")
 import("byteorder")
-import("generations")
 local layout = import("apple.device_layout")
 
 RESULTS = "private/var/revenant"
@@ -291,6 +290,29 @@ function clone(source, destination)
     remove(destination)
     os.mkdir(path.directory(destination))
     os.vrunv("cp", {"-c", "-R", source, destination})
+end
+
+function in_clone(image, folder, keep, action)
+    remove(folder)
+    local rootfs = path.join(folder, "rootfs")
+    local results, failure
+    local ok = try {
+        function ()
+            clone(image, rootfs)
+            results = table.pack(action(rootfs))
+            return true
+        end,
+        catch {function (caught) failure = caught end}
+    }
+    if not keep then
+        for _, name in ipairs({"rootfs", "runtime", ".shade-device-state", "tmp"}) do
+            remove(path.join(folder, name))
+        end
+    end
+    if not ok then
+        raise(failure)
+    end
+    return table.unpack(results, 1, results.n)
 end
 
 local function stored_numbers(data, found, key)
@@ -1223,161 +1245,47 @@ function release(slot)
     slot.lock:close()
 end
 
-function clone_golden(opt, destination)
-    for _ = 1, 20 do
-        local folder = golden(opt)
-        local lock = generations.hold(folder)
-        if os.isfile(path.join(folder, "golden.json")) then
-            local failure
-            local ok = try {function () clone(path.join(folder, "rootfs"), destination) return true end, catch {function (caught) failure = caught end}}
-            generations.release(lock)
-            if ok then
-                return
-            end
-            if os.isfile(path.join(folder, "golden.json")) then
-                raise("%s", tostring(failure))
-            end
-            os.tryrm(destination)
-        else
-            generations.release(lock)
-        end
-    end
-    raise("the golden image of %s %s was replaced on every attempt to read it", opt.identifier, opt.build)
+local function golden_folder(opt)
+    return path.join(opt.root or root(), "golden.noindex", opt.identifier .. "_" .. opt.build)
 end
 
-local function published_names(parent, prefix)
-    local names = {}
-    local pattern = path.join(parent, (prefix or "") .. "*")
-    for _, item in ipairs(table.join(os.dirs(pattern), os.files(pattern))) do
-        local name = path.filename(item):match("^[^.]+")
-        if name then
-            table.insert(names, name)
-        end
-    end
-    return table.unique(names)
-end
-
-function retire(parent, opt, kept)
-    for _, name in ipairs(published_names(parent, opt.identifier .. "_" .. opt.build .. "_")) do
-        if name ~= kept then
-            local published = path.join(parent, name)
-            local lockpath = published .. ".build.lock"
-            local lock = generations.try_take(lockpath)
-            if lock then
-                local current = generations.resolve(published)
-                local recorded = current and try {function () return json.loadfile(path.join(current, "golden.json")) end}
-                if recorded and recorded.emulator ~= opt.emulator_hash then
-                    generations.unpublish(published)
-                end
-                generations.sweep(published)
-                if generations.empty(published) then
-                    generations.drop(lockpath, lock)
-                else
-                    generations.release(lock)
-                end
-            end
-        end
-    end
-end
-
-PRUNE_HOURS = 24
-
-function unlocks(folder)
+local function locked(folder, shared, action)
     local lock = io.openlock(folder .. ".lock")
-    if not lock then
-        return false
+    if not lock or lock:lock({shared = shared}) == false then
+        raise("cannot lock %s", folder)
     end
-    local held = lock:trylock()
-    if held then
-        lock:unlock()
-    end
+    local result, failure
+    local ok = try {function () result = action() return true end, catch {function (caught) failure = caught end}}
+    lock:unlock()
     lock:close()
-    return held
-end
-
-function used(folder, hours)
-    local limit = os.time() - (hours or PRUNE_HOURS) * 3600
-    local newest = os.mtime(folder)
-    for _, child in ipairs(os.files(path.join(folder, "*"))) do
-        newest = math.max(newest, os.mtime(child))
+    if not ok then
+        raise(failure)
     end
-    for _, child in ipairs(os.dirs(path.join(folder, "*"))) do
-        newest = math.max(newest, os.mtime(child))
-    end
-    return newest >= limit
-end
-
-function prune(opt)
-    opt = opt or {}
-    local base = path.join(opt.root or root(), "images.noindex")
-    local removed = {}
-    if not os.isdir(base) then
-        return removed
-    end
-    for _, owner in ipairs(os.dirs(path.join(base, "*"))) do
-        local stale_owner = not used(owner, opt.hours)
-        local empty = true
-        for _, image in ipairs(os.dirs(path.join(owner, "*"))) do
-            empty = false
-            if unlocks(image) then
-                if used(image, opt.hours) then
-                    for _, name in ipairs({"run", "debug"}) do
-                        local clone = path.join(image, name)
-                        if os.isdir(clone) and not used(clone, opt.hours) then
-                            remove(clone)
-                            table.insert(removed, clone)
-                        end
-                    end
-                else
-                    remove(image)
-                    table.insert(removed, image)
-                    os.tryrm(image .. ".lock")
-                end
-            end
-        end
-        if #os.dirs(path.join(owner, "*")) == 0 and stale_owner then
-            remove(owner)
-            table.insert(removed, owner)
-        end
-    end
-    return removed
+    return result
 end
 
 function clean(opt)
     local base = opt.root or root()
     local removed = {}
-    for _, name in ipairs({"tmp.noindex", "cache.noindex"}) do
-        local folder = path.join(base, name)
+    local function discard(folder)
         if os.isdir(folder) then
             remove(folder)
             table.insert(removed, folder)
         end
     end
-    for _, stale in ipairs(os.dirs(path.join(base, "golden.noindex", "*.partial-*"))) do
-        remove(stale)
-        table.insert(removed, stale)
+    for _, name in ipairs({"tmp.noindex", "cache.noindex"}) do
+        discard(path.join(base, name))
     end
     for _, folder in ipairs(opt.images or {}) do
-        if os.isdir(folder) then
-            remove(folder)
-            table.insert(removed, folder)
-        end
+        discard(folder)
     end
-    local parent = path.join(base, "golden.noindex")
-    for _, name in ipairs(published_names(parent)) do
-        local published = path.join(parent, name)
-        local lock = generations.take(published .. ".build.lock")
-        if opt.goldens then
-            generations.unpublish(published)
-            generations.sweep(published, {grace = 0})
-            table.insert(removed, published)
-        else
-            generations.sweep(published)
-        end
-        if generations.empty(published) then
-            generations.drop(published .. ".build.lock", lock)
-        else
-            generations.release(lock)
+    if opt.goldens then
+        for _, lock in ipairs(os.files(path.join(base, "golden.noindex", "*.lock"))) do
+            local folder = lock:sub(1, #lock - #".lock")
+            locked(folder, false, function ()
+                discard(folder)
+                discard(folder .. ".partial")
+            end)
         end
     end
     return removed
@@ -1388,68 +1296,50 @@ local function golden_key(opt)
     for _, key in ipairs(table.join(setup_keys(opt.firmware, opt.build), LOCKDOWN_KEYS)) do
         table.insert(written, table.concat(key, " "))
     end
-    return string.format("%s_%s_%s", opt.identifier, opt.build, hash.strhash128(opt.emulator_hash .. ";" ..
-                         table.concat(opt.steps or {"home"}, ";") .. ";" .. table.concat(written, ";")))
+    return hash.strhash128(opt.emulator_hash .. ";" .. table.concat(opt.steps or {"home"}, ";") .. ";" .. table.concat(written, ";"))
 end
 
-function golden(opt)
+local function holds(folder, key)
+    local file = path.join(folder, "golden.json")
+    return os.isfile(file) and json.loadfile(file).key == key
+end
+
+local function boot_golden(opt, folder, key)
+    local partial = folder .. ".partial"
+    remove(partial)
+    local rootfs = path.join(partial, "rootfs")
+    clone(opt.firmware, rootfs)
+    home(rootfs, opt.build)
+    local migrates = os.isfile(guest_path(rootfs, MIGRATOR))
+    cprint("${bright}booting %s %s once past its first-boot migration${clear} for a golden image", opt.identifier, opt.build)
+    local booted = opt.boot(table.join(opt, {rootfs = rootfs, run = partial, stop = function (state)
+        return state.springboard and (state.migrated or not migrates)
+    end}))
+    if booted.reason ~= "reached" then
+        raise("%s %s did not get past %s: the emulator %s (-t %d seconds); the emulator log is %s", opt.identifier, opt.build,
+              milestone(booted.state), booted.reason == "stalled" and "wrote nothing for that long" or "ran past its whole-boot limit",
+              opt.deadline, booted.log)
+    end
+    json.savefile(path.join(partial, "golden.json"), {identifier = opt.identifier, build = opt.build, emulator = opt.emulator_hash,
+                                                      key = key, seconds = booted.seconds})
+    remove(folder)
+    os.mv(partial, folder)
+end
+
+function clone_golden(opt, destination)
+    local folder = golden_folder(opt)
     local key = golden_key(opt)
-    local parent = path.join(opt.root or root(), "golden.noindex")
-    local published = path.join(parent, key)
-    local current = generations.resolve(published)
-    if current and os.isfile(path.join(current, "golden.json")) then
-        return current
-    end
-    directory(parent)
-    local lock = generations.take(published .. ".build.lock")
-    local built, staging, staged, failure
-    local ok = try {
-        function ()
-            current = generations.resolve(published)
-            if current and os.isfile(path.join(current, "golden.json")) then
-                built = current
-                return true
-            end
-            staging, staged = generations.begin(published)
-            local rootfs = path.join(staging, "rootfs")
-            clone(opt.firmware, rootfs)
-            home(rootfs, opt.build)
-            local migrates = os.isfile(guest_path(rootfs, MIGRATOR))
-            cprint("${bright}booting %s %s once past its first-boot migration${clear} for a golden image", opt.identifier, opt.build)
-            local booted = opt.boot(table.join(opt, {rootfs = rootfs, run = staging, stop = function (state)
-                return state.springboard and (state.migrated or not migrates)
-            end}))
-            if booted.reason ~= "reached" then
-                raise("%s %s did not get past %s: the emulator %s (-t %d seconds); the emulator log is %s", opt.identifier, opt.build,
-                      milestone(booted.state), booted.reason == "stalled" and "wrote nothing for that long" or "ran past its whole-boot limit",
-                      opt.deadline, booted.log)
-            end
-            json.savefile(path.join(staging, "golden.json"), {identifier = opt.identifier, build = opt.build, emulator = opt.emulator_hash, seconds = booted.seconds})
-            generations.publish(published, staging)
-            built = staging
-            staging = nil
-            generations.release(staged)
-            staged = nil
-            retire(parent, opt, key)
+    directory(path.directory(folder))
+    while not locked(folder, true, function ()
+        if holds(folder, key) then
+            clone(path.join(folder, "rootfs"), destination)
             return true
-        end,
-        catch {
-            function (caught)
-                failure = caught
-                if staging then
-                    generations.abort(published, staging, staged)
-                end
+        end
+    end) do
+        locked(folder, false, function ()
+            if not holds(folder, key) then
+                boot_golden(opt, folder, key)
             end
-        }
-    }
-    lock:unlock()
-    lock:close()
-    if not ok then
-        raise("%s", tostring(failure))
+        end)
     end
-    return built
-end
-
-function golden_published(opt)
-    return path.join(opt.root or root(), "golden.noindex", golden_key(opt))
 end

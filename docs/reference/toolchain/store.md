@@ -10,8 +10,8 @@ folder the analysis reads the SDK's packages from. The folders are listed in [th
 | --- | --- | --- |
 | the installed packages | xmake's global folder: `XMAKE_GLOBALDIR` when it is set, otherwise xmake's own default | nothing in this repository; by hand |
 | the cache folder of a checkout | `.cache` of the working tree the command runs in, or `REVENANT_CACHE` | nothing in this repository; by hand |
-| the emulator's golden images | `.cache/emulator/golden.noindex/`, one generation for each build | a generation that a newer one replaces stays for `REVENANT_GENERATION_GRACE` seconds (an hour by default), then goes once nothing holds it |
-| the emulator's images | the emulator's folder in the cache folder | `xmake emulate`, before each run, for the images unused for `--prune-hours` (24 hours by default); `xmake emulate clean` for this port's, and with `-a` every image and golden image |
+| the emulator's golden images | `.cache/emulator/golden.noindex/`, one for each device and build | the next one of the same device and build replaces it; `xmake emulate clean -a` |
+| the emulator's images | `.cache/emulator/images.noindex/`, one for each port, device and build | the next install replaces it; `xmake emulate clean` for this port's, and with `-a` every image and golden image |
 | build output | the `build/` and `.xmake/` folders of a checkout and of each worktree | by hand |
 
 ## One set of packages per machine

@@ -374,30 +374,26 @@ local function concurrency(folder, modules, found)
     io.writefile(path.join(firmware, "System", "Library", "CoreServices", "SystemVersion.plist"), "firmware")
     os.mkdir(path.join(firmware, "private", "var", "mobile"))
     local golden = script(folder, "golden", [[
-    local rootfs = path.join(emulator.golden({root = root, identifier = "iPhone3,1", version = "6.0", build = "10A403", emulator_hash = "fixture", deadline = 30,
-                                              firmware = extra, boot = function (opt)
+    emulator.clone_golden({root = root, identifier = "iPhone3,1", version = "6.0", build = "10A403", emulator_hash = "fixture", deadline = 30,
+                           firmware = extra, boot = function (opt)
         io.writefile(path.join(root, "boot-" .. os.getpid()), "booted")
         os.sleep(3000)
         return {reason = "reached", seconds = 3, state = {}, log = "none"}
-    end}), "rootfs")
-    io.writefile(path.join(root, "result-" .. os.getpid()), rootfs)]], modules)
+    end}, path.join(root, "result-" .. os.getpid()))]], modules)
     os.mkdir(root)
     spawned({golden, golden}, {{root, firmware}, {root, firmware}})
     local boots = os.files(path.join(root, "boot-*"))
-    local results = os.files(path.join(root, "result-*"))
+    local results = os.dirs(path.join(root, "result-*"))
     if #boots ~= 1 then
         table.insert(found, string.format("two processes preparing one golden image boot it once, booted %d times", #boots))
     end
     if #results ~= 2 then
-        table.insert(found, "both processes preparing one golden image get it")
-    else
-        local first, second = io.readfile(results[1]), io.readfile(results[2])
-        if first ~= second or not os.isfile(path.join(first, "System", "Library", "CoreServices", "SystemVersion.plist")) then
-            table.insert(found, "both processes get the same complete golden image, got " .. first .. " and " .. second)
-        end
+        table.insert(found, string.format("both processes preparing one golden image get a clone of it, %d did", #results))
     end
-    if #os.dirs(path.join(root, "golden.noindex", "*.g*")) ~= 1 then
-        table.insert(found, "a finished golden image leaves one generation behind, and no unpublished one")
+    for _, result in ipairs(results) do
+        if not os.isfile(path.join(result, "System", "Library", "CoreServices", "SystemVersion.plist")) then
+            table.insert(found, "a clone of the golden image is not complete: " .. result)
+        end
     end
 
     local slots = path.join(folder, "slots")
@@ -536,156 +532,96 @@ local function copy_step(opt, found)
     os.tryrm(folder)
 end
 
-local function prune_step(emulator, folder, found)
-    local base = path.join(folder, "images.noindex")
-    local function image(owner, name)
-        local here = path.join(base, owner, name)
-        io.writefile(path.join(here, "image.json"), "{}")
-        return here
+local function golden_step(emulator, folder, found)
+    local root = path.join(folder, "golden-root")
+    local firmware = path.join(folder, "golden-firmware")
+    local version = path.join("System", "Library", "CoreServices", "SystemVersion.plist")
+    io.writefile(path.join(firmware, version), "firmware")
+    os.mkdir(path.join(firmware, "private", "var", "mobile"))
+    local boots = 0
+    local function taken(emulator_hash, reason)
+        local destination = path.join(folder, "golden-clone")
+        return try {
+            function ()
+                emulator.clone_golden({root = root, identifier = "iPhone3,1", version = "6.0", build = "10A403", emulator_hash = emulator_hash,
+                                       deadline = 30, firmware = firmware, boot = function (opt)
+                    boots = boots + 1
+                    io.writefile(path.join(opt.rootfs, "booted-by"), emulator_hash)
+                    return {reason = reason, seconds = 1, state = {}, log = "none"}
+                end}, destination)
+                return io.readfile(path.join(destination, "booted-by"))
+            end,
+            catch {function () return nil end}
+        }
     end
-    local function stale(what)
-        local when = os.date("%Y%m%d%H%M", os.time() - 48 * 3600)
-        if os.isdir(what) or os.isfile(what) then
-            os.execv("touch", {"-t", when, what}, {try = true, stdout = os.nul, stderr = os.nul})
+    local function kept()
+        local names = {}
+        for _, item in ipairs(os.dirs(path.join(root, "golden.noindex", "*"))) do
+            table.insert(names, path.filename(item))
         end
-        if os.isdir(what) then
-            for _, child in ipairs(os.files(path.join(what, "*"))) do
-                os.execv("touch", {"-t", when, child}, {try = true, stdout = os.nul, stderr = os.nul})
-            end
-        end
+        return table.concat(names, " ")
     end
+    if taken("first", "reached") ~= "first" or taken("first", "reached") ~= "first" or boots ~= 1 then
+        table.insert(found, string.format("a golden image is booted once and cloned after that, booted %d times", boots))
+    end
+    if taken("second", "stalled") ~= nil then
+        table.insert(found, "a boot that stalls gives no golden image")
+    end
+    if taken("first", "reached") ~= "first" or boots ~= 2 then
+        table.insert(found, "a boot that stalls leaves the golden image that was there")
+    end
+    if taken("second", "reached") ~= "second" then
+        table.insert(found, "another emulator boots a golden image of its own")
+    end
+    if kept() ~= "iPhone3,1_10A403" then
+        table.insert(found, "one golden image of a device and build is kept, and nothing of the boots before it, found " .. kept())
+    end
+    emulator.clean({root = root, goldens = true})
+    if kept() ~= "" then
+        table.insert(found, "cleaning the golden images leaves " .. kept())
+    end
+end
+
+local function clone_step(emulator, folder, found)
     local readonly = path.join(folder, "readonly", "System", "Library", "Caches", "com.apple.dyld")
     io.writefile(path.join(readonly, "dyld_shared_cache_armv7"), "cache")
-    os.execv("chmod", {"444", path.join(readonly, "dyld_shared_cache_armv7")}, {try = true, stdout = os.nul, stderr = os.nul})
-    os.execv("chmod", {"444", path.directory(readonly)}, {try = true, stdout = os.nul, stderr = os.nul})
-    local refused = try {function () emulator.remove(path.join(folder, "readonly")) return true end,
-                         catch {function (errors) return false, errors end}}
-    if not refused then
-        table.insert(found, "a root filesystem holding a read-only directory cannot be removed: " .. tostring(refused))
-    end
-    if os.isdir(path.join(folder, "readonly")) then
-        table.insert(found, "the read-only directory is still there after remove()")
+    os.vrunv("chmod", {"444", path.join(readonly, "dyld_shared_cache_armv7")})
+    os.vrunv("chmod", {"444", path.directory(readonly)})
+    local removed = try {function () emulator.remove(path.join(folder, "readonly")) return true end}
+    if not removed or os.isdir(path.join(folder, "readonly")) then
+        table.insert(found, "a root filesystem that holds a read-only directory is not removed")
     end
 
-    local fresh = image("owner-fresh", "iPhone3,1_7A")
-    local used = image("owner-used", "iPhone3,1_7A")
-    local leftover = path.join(used, "run")
-    io.writefile(path.join(leftover, "rootfs", "placeholder"), "x")
-    stale(leftover)
-    stale(path.join(leftover, "rootfs"))
-    local abandoned = image("owner-unused", "iPhone3,1_7A")
-    stale(abandoned)
-    stale(path.join(base, "owner-unused"))
-    local held = image("owner-held", "iPhone3,1_7A")
-    stale(held)
-    stale(path.join(base, "owner-held"))
-    local lock = io.openlock(held .. ".lock")
-    lock:lock()
-    local removed = emulator.prune({root = folder, hours = 24})
-    lock:unlock()
-    lock:close()
-    local gone = {}
-    for _, entry in ipairs(removed) do
-        gone[entry:sub(#base + 2)] = true
-    end
-    if not gone["owner-used/run"] and os.isdir(leftover) then
-        table.insert(found, "the root filesystem a killed run left inside an image that is still wanted is pruned, not kept: " .. table.concat(removed, " "))
-    end
-    if os.isdir(path.join(base, "owner-unused")) and not gone["owner-unused"] then
-        table.insert(found, "an owner that holds nothing after the prune goes with it, and it is still there: " .. table.concat(removed, " "))
-    end
-    if (not gone["owner-unused/iPhone3,1_7A"] and not gone["owner-unused"]) or os.isdir(abandoned) then
-        table.insert(found, "an image nothing has booted for the age is pruned with the owner that holds nothing else, not kept: " .. table.concat(removed, " "))
-    end
-    if not os.isdir(fresh) then
-        table.insert(found, "an image used within the age is kept")
-    end
-    if not os.isdir(used) then
-        table.insert(found, "an image whose run was pruned is kept: only the run goes")
-    end
-    if not os.isdir(held) or not os.isdir(path.join(base, "owner-held")) then
-        table.insert(found, "an image another xmake emulate holds the lock of is kept whatever its age")
-    end
-    local only = path.join(folder, "only")
-    io.writefile(path.join(only, "owner", "iPhone3,1_7A", "image.json"), "{}")
-    if #emulator.prune({root = only}) ~= 0 or not os.isdir(path.join(only, "owner", "iPhone3,1_7A")) then
-        table.insert(found, "a prune of images all used within the age removes nothing")
-    end
-end
-
-
-local function wait_for_the_lock(lock, word)
-    local script = path.join(path.directory(word), "holder.lua")
-    io.writefile(script, [[
-function main(lock, word)
-    local held = io.openlock(lock)
-    held:lock()
-    io.writefile(word, "held")
-    os.sleep(60000)
-end
-]])
-    os.execv(os.programfile(), {"l", script, path.absolute(lock), path.absolute(word)},
-             {try = true, stdout = os.nul, stderr = os.nul, detach = true, curdir = path.directory(word)})
-    for attempt = 1, 60 do
-        if os.isfile(word) and io.readfile(word):find("held", 1, true) then
-            return true
+    local image = path.join(folder, "clone-image")
+    io.writefile(path.join(image, "file"), "image")
+    local run = path.join(folder, "clone-run")
+    local function left()
+        local names = {}
+        for _, item in ipairs(os.filedirs(path.join(run, "*"))) do
+            table.insert(names, path.filename(item))
         end
-        os.sleep(100)
+        table.sort(names)
+        return table.concat(names, " ")
     end
-    return false
-end
-
-local function held_image_step(emulator, folder, found)
-    local base = path.join(folder, "images.noindex")
-    local owner = path.join(base, "o1")
-    local image = path.join(owner, "iPhone3,1_1")
-    os.mkdir(base)
-    os.mkdir(owner)
-    os.mkdir(image)
-    local when = os.date("%Y%m%d%H%M", os.time() - 48 * 3600)
-    for _, what in ipairs({image, owner}) do
-        os.execv("touch", {"-t", when, what}, {try = true, stdout = os.nul, stderr = os.nul})
+    local function produce(rootfs)
+        io.writefile(path.join(run, "emulator.log"), io.readfile(path.join(rootfs, "file")))
+        os.mkdir(path.join(run, "tmp"))
+        os.mkdir(path.join(run, "runtime"))
     end
-    local held = wait_for_the_lock(image .. ".lock", folder .. "/held.txt")
-    for _, what in ipairs({image, owner, image .. ".lock"}) do
-        os.execv("touch", {"-t", when, what}, {try = true, stdout = os.nul, stderr = os.nul})
+    local first, second = emulator.in_clone(image, run, nil, function (rootfs) produce(rootfs) return "one", "two" end)
+    if first ~= "one" or second ~= "two" or left() ~= "emulator.log" then
+        table.insert(found, "a run in a clone gives its results and leaves its log alone, left " .. left())
     end
-    if not held then
-        table.insert(found, "the holder process did not take the image's lock")
+    local failure
+    try {function () emulator.in_clone(image, run, nil, function (rootfs) produce(rootfs) raise("halfway") end) end,
+         catch {function (caught) failure = tostring(caught) end}}
+    if not failure or not failure:find("halfway", 1, true) or left() ~= "emulator.log" then
+        table.insert(found, string.format("a run that fails halfway raises its error and leaves its log alone, raised %s and left %s", tostring(failure), left()))
     end
-    local removed = emulator.prune({root = folder, hours = 24})
-    if os.isdir(image) then
-    else
-        table.insert(found, string.format("o1: an image a live xmake emulate holds must survive the prune, and it was removed: %s (owner mtime=%s used=%s unlocks=%s)",
-                                          table.concat(removed, " "), os.mtime(owner),
-                                          tostring(emulator.used(owner, 24)), tostring(emulator.unlocks(owner))))
+    emulator.in_clone(image, run, true, produce)
+    if left() ~= "emulator.log rootfs runtime tmp" then
+        table.insert(found, "a run asked to keep its clone keeps it, left " .. left())
     end
-    local visited = path.join(base, "o3")
-    os.mkdir(visited)
-    os.mkdir(path.join(visited, "iPhone3,1_1"))
-    for _, what in ipairs({path.join(visited, "iPhone3,1_1"), visited}) do
-        os.execv("touch", {"-t", when, what}, {try = true, stdout = os.nul, stderr = os.nul})
-    end
-    emulator.prune({root = folder, hours = 24})
-    for _, entry in ipairs(os.files(path.join(base, "*.lock"))) do
-        if entry:find("o3") then
-            table.insert(found, "the prune left a lock beside an owner it visited: " .. path.filename(entry))
-        end
-    end
-    local owner2 = path.join(base, "o2")
-    local image2 = path.join(owner2, "iPhone3,1_1")
-    os.mkdir(owner2)
-    os.mkdir(image2)
-    for _, what in ipairs({image2}) do
-        os.execv("touch", {"-t", when, what}, {try = true, stdout = os.nul, stderr = os.nul})
-    end
-    wait_for_the_lock(image2 .. ".lock", folder .. "/held2.txt")
-    os.execv("touch", {"-t", when, image2 .. ".lock"}, {try = true, stdout = os.nul, stderr = os.nul})
-    local removed2 = emulator.prune({root = folder, hours = 24})
-    if #removed2 > 0 then
-        table.insert(found, "o2: a fresh owner with a held image must be left alone, and the prune removed: " .. table.concat(removed2, " "))
-    end
-    os.tryrm(folder)
 end
 
 local INFO = [[<?xml version="1.0" encoding="UTF-8"?>
@@ -1025,8 +961,8 @@ function failures(opt)
     addon_install_step(folder, opt, found)
     naming_step(emulator, found)
     copy_step(opt, found)
-    prune_step(emulator, folder, found)
-    held_image_step(emulator, fixtures.scratch(), found)
+    golden_step(emulator, folder, found)
+    clone_step(emulator, folder, found)
     output_step(emulator, folder, found)
     files_step(emulator, folder, found)
     os.tryrm(folder)

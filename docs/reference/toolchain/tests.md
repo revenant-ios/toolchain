@@ -33,8 +33,7 @@ prints each failure and fails. Run one target with `xmake test -P . 'toolchain_l
 `toolchain_device` is outside the default run by declaration: without `--tests=device` it
 is not in the project, so `xmake test -P .` does not see it. The recompiler's corpus checks are declared in [its repository](https://github.com/revenant-ios/recompiler), not here. `swift_test` reads the system libraries of the
 `iphoneos-firmware` packages the device tests require, one for each architecture and release it checks. `emulator_test` checks its own xmake addon install: the addon lands in
-the xmake global folder the run names (`XMAKE_GLOBALDIR`), and the machine's own addons are left alone. The `emulate` tests under `tests/emulate`
-set `REVENANT_EMULATOR_ROOT` to a folder of their run, so they write no golden image to the machine's emulator folder.
+the xmake global folder the run names (`XMAKE_GLOBALDIR`), and the machine's own addons are left alone.
 
 `bazel_test` checks the version of the `bazel` package, then reads `output_base`, `repository_cache` and
 `max-heap-size` from `bazel info` in an empty workspace, with `HOME` and the output root in a folder of its own: a
@@ -98,18 +97,11 @@ checked against the image in the default run.
 
 The suites that run only for the iPhone OS platform (`SwiftUITypeChecks`, `CombineGenerated`, and the WebKit host
 tests behind `webkit_host_tests`) are declared by the platform, not by the default run; they belong to the components
-that define them. The fixtures of `tests/emulate/` are built for a device and are not xmake tests yet. Each
-`tests/emulate/<case>/` runs with `xmake l -P . tests/emulate/<case>/<case>.lua [DEVICE] [RELEASE]`:
-`install` (the install places the build's program in the image), `launchd` (the program runs under launchd and prints
-its probe line), `baseline`, in `frameworks/Backports/tests/emulate/baseline/` (a UIKit string, and a CoreText line, run and frame, drawn with and without `NSBaselineOffsetAttributeName`
-lands at two heights, and their line metrics and frame origins are read with and without it; the run says whether the system
-honours the attribute and what the CoreText backport does with it), `output` (a program's stdout and stderr reach the host, through a run that ends and through one
-that hangs), `fontapp` (an app that UIApplicationMain launches through SpringBoard gets its system font and prints `FONT-APP-DONE`), `classpair` (a Swift program makes five subclasses of a Swift class with `objc_allocateClassPair`, and each line says `OK` when the Swift metatype it gets is the class object, not its Objective-C wrapper; the run fails on a `WRONG`, an `ERROR` or a missing line), `nsdata` (a Swift program reads an NSData by position inside the data and past both ends of it, between two runs of a sentinel byte; each line says `OK` when the answer outside is 0 and not the sentinel, which is what the overlay's fallback for a release before iOS 7 must answer; `nsdata_fallback_test` compares the same fallback lines of the patch with and without their bounds check on the host), and `pin-leak` (a guest pins a folder from 600 short-lived threads, more than the emulator's host descriptor
-limit, and keeps working; the case runs the emulate command under a limit of 512 descriptors itself). Their scratch folders
-are `.cache/scratch/<task>/emulate-<case>/`, where `<task>` is the checkout's folder.
-
-The emulate cases run by hand: each one boots a firmware image on the emulator for minutes, and a cold
-emulator build runs first, so they run with the command above.
+that define them. The programs that run
+inside an emulated device through `xmake emulate` are tests of
+[revenant](https://github.com/revenant-ios/revenant/blob/main/docs/reference/emulator-guest/README.md), which holds the guest programs
+that command needs. `nsdata_fallback_test` compares the fallback lines of the Swift overlay's NSData patch with and without
+their bounds check on the host.
 
 ## Known gaps
 

@@ -9,6 +9,30 @@ function folder(name)
     return workspace.run(name)
 end
 
+function prepare(case, repository, files, firmware)
+    local out = folder("emulate-" .. case)
+    os.tryrm(out)
+    os.mkdir(out)
+    os.setenv("REVENANT_EMULATOR_ROOT", workspace.run("emulate", "emulator"))
+    os.setenv("REVENANT_REPO", path.absolute(repository))
+    for _, file in ipairs(files) do
+        os.cp(file, path.join(out, path.filename(file)))
+    end
+    local function xmake(arguments, log, opt)
+        return os.execv(os.programfile(), table.join({arguments[1], "-P", "."}, table.slice(arguments, 2)), table.join({curdir = out, stdout = log, stderr = log}, opt or {}))
+    end
+    xmake(table.join({"f", "-c", "-p", "iphoneos", "-a", "armv7", "-y"}, firmware and "--emulate_firmware=" .. firmware or {}), path.join(out, "configure.log"))
+    xmake({"build", "-y"}, path.join(out, "build.log"))
+    xmake({"emulate", "clean"}, path.join(out, "clean.log"))
+    return out, xmake
+end
+
+function install(case, repository, files, firmware)
+    local out, xmake = prepare(case, repository, files, firmware)
+    xmake({"emulate", "install"}, path.join(out, "install.log"))
+    return out, xmake
+end
+
 function images()
     return path.join(emulator.root(), "images.noindex")
 end

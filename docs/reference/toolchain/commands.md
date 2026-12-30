@@ -218,7 +218,7 @@ the program. The build does not put the libraries there: whoever packages the pr
 
 ## emulate
 
-`xmake emulate [-s SECONDS] [-t SECONDS] [-n NETWORK] [--scale N] [-k] [--prune-hours N] ACTION [ARGUMENTS]`
+`xmake emulate [-s SECONDS] [-t SECONDS] [-n NETWORK] [--scale N] [-k] ACTION [ARGUMENTS]`
 
 | Option | Default | Meaning |
 | --- | --- | --- |
@@ -228,7 +228,6 @@ the program. The build does not put the libraries there: whoever packages the pr
 | `--scale` | 10 | host seconds per guest second; see [the scale](../../explanation/toolchain/design.md#the-guest-clock) |
 | `-k`, `--keep` | off | keeps the root filesystem a run booted, beside its log |
 | `-a`, `--all` | off | with `clean`: every port's images and every golden image |
-| `--prune-hours` | 24 | how long an unused image may sit before the next `xmake emulate` removes it |
 
 | Action | What it does |
 | --- | --- |
@@ -290,8 +289,8 @@ package version and keeps the last name.
 
 ## Freeing disk
 
-No command removes packages or build output. `xmake emulate` removes, before each run, the images and root filesystems
-that nothing has used for `--prune-hours`. The installed packages are in xmake's global folder, and the `build/` and
+No command removes packages or build output. A run of `xmake emulate` removes the root filesystem it booted, and
+`xmake emulate clean` the images. The installed packages are in xmake's global folder, and the `build/` and
 `.xmake/` folders of a checkout hold its build output; those are removed by hand once they are no longer wanted. The
 cache folders revenant keeps are described in [the cache and package folders](store.md).
 
