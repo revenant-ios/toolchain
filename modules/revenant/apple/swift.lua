@@ -203,6 +203,16 @@ function runtime_flags(opt)
     return flags
 end
 
+function renew_module_cache(folder, flags)
+    local stamp = path.join(folder, "flags")
+    local wanted = hash.strhash128(table.concat(flags, "\n"))
+    if os.isfile(stamp) and io.readfile(stamp) == wanted then
+        return
+    end
+    os.tryrm(folder)
+    io.writefile(stamp, wanted)
+end
+
 function underlying_module(name, folders)
     local identifier = module_identifier(name)
     for _, folder in ipairs(folders) do

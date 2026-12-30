@@ -62,7 +62,7 @@ rule("revenant.swift.compile")
                         raise("target(%s) compiles Swift against libcxx, which declares no include directory", target:name())
                     end
                 end
-                local argv = table.join(swift.runtime_flags({
+                local flags = table.join(swift.runtime_flags({
                     architecture = target:arch(),
                     deployment = toolchain:config("deployment"),
                     availability = swift.availability_version(target, toolchain),
@@ -77,11 +77,14 @@ rule("revenant.swift.compile")
                     symbols = table.contains(table.wrap(target:get("symbols")), "debug"),
                     prefix_map = os.projectdir() .. "=/port",
                     has_main = has_main
-                }), modules, plugins, swift_flags(target), emitted, {"-c"},
-                                    sourcebatch.sourcefiles, {"-o", objectfile})
+                }), modules, plugins, swift_flags(target))
+                local argv = table.join(flags, emitted, {"-c"}, sourcebatch.sourcefiles, {"-o", objectfile})
                 depend.on_changed(function ()
                     progress.show(jobopt.progress, "${color.build.object}compiling.swift %s", target:name())
                     os.mkdir(path.directory(objectfile))
+                    if target:data("swift.modulecache") then
+                        swift.renew_module_cache(target:data("swift.modulecache"), flags)
+                    end
                     if #emitted > 0 then
                         os.mkdir(path.directory(emitted[3]))
                     end
@@ -94,7 +97,7 @@ rule("revenant.swift.compile")
                 return
             end
             local bitcode = objectfile .. ".bc"
-            local argv = table.join(swift.compile_flags({
+            local flags = table.join(swift.compile_flags({
                 architecture = target:arch(),
                 deployment = toolchain:config("deployment"),
                 sdk = toolchain:config("sdkdir"),
@@ -105,13 +108,16 @@ rule("revenant.swift.compile")
                 symbols = table.contains(table.wrap(target:get("symbols")), "debug"),
                 prefix_map = os.projectdir() .. "=/port",
                 has_main = has_main
-            }), swift_flags(target), {"-emit-bc"}, sourcebatch.sourcefiles,
-                                    {"-o", bitcode})
+            }), swift_flags(target))
+            local argv = table.join(flags, {"-emit-bc"}, sourcebatch.sourcefiles, {"-o", bitcode})
             local codegen = table.join(table.wrap(toolchain:get("cxflags")), swift.codegen_flags({optimize = target:get("optimize")}),
                                        {"-c", bitcode, "-o", objectfile})
             depend.on_changed(function ()
                 progress.show(jobopt.progress, "${color.build.object}compiling.swift %s", target:name())
                 os.mkdir(path.directory(objectfile))
+                if target:data("swift.modulecache") then
+                    swift.renew_module_cache(target:data("swift.modulecache"), flags)
+                end
                 os.vrunv(swiftc, argv)
                 os.vrunv(toolchain:tool("cc"), codegen, {envs = {IPHONEOS_DEPLOYMENT_TARGET = toolchain:config("deployment")}})
             end, {files = table.join(sourcebatch.sourcefiles, table.wrap(target:values("swift.inputs"))),
