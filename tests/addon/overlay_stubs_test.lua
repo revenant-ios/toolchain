@@ -15,8 +15,28 @@ local function target(arguments, minimum)
             "-isysroot", arguments.sdk, "--ld-path=" .. arguments.ld64}
 end
 
+local LINKS = {
+    ["**.modulemap"] = "link%s+[%a%s]*\"extension\"",
+    ["**.swiftinterface"] = "%-module%-link%-name extension%f[^%w_]",
+}
+
+local function links_libextension(root)
+    local found = {}
+    for pattern, link in pairs(LINKS) do
+        for _, file in ipairs(os.files(path.join(root, pattern))) do
+            if io.readfile(file):find(link) then
+                table.insert(found, file)
+            end
+        end
+    end
+    return found
+end
+
 function failures(arguments)
     local found = {}
+    for _, file in ipairs(links_libextension(arguments.sdk)) do
+        table.insert(found, "libextension declares Foundation's Swift symbols and has no stub, and this file links it: " .. file)
+    end
     local folder = fixtures.scratch()
     local generated = path.join(folder, "generated")
     local out = path.join(generated, "flat-stubs")
@@ -54,6 +74,14 @@ function failures(arguments)
                 return line:match("%(from ([^)]+)%)")
             end
         end
+    end
+
+    local linking = path.join(folder, "linking")
+    io.writefile(path.join(linking, "module.modulemap"), "module A { link \"extension\" }\n")
+    io.writefile(path.join(linking, "B.swiftinterface"), "// swift-module-flags: -module-link-name extension -target armv7\n")
+    io.writefile(path.join(linking, "C.swiftinterface"), "// swift-module-flags: -module-link-name extensions\n")
+    if #links_libextension(linking) ~= 2 then
+        table.insert(found, "the search for links to libextension must find a module map and an interface that link it, and nothing else")
     end
 
     build_runtime("6.0", {MARKED, UNMARKED})
