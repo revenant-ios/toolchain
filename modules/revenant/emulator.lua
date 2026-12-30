@@ -16,6 +16,7 @@ LAUNCHER = layout.libexec():sub(2) .. "/revenant-sblaunch"
 INSTALLATION_CACHE = "private/var/mobile/Library/Caches/com.apple.mobile.installation.plist"
 RUNNER_JOB = "System/Library/LaunchDaemons/org.revenant.emulator.runner.plist"
 LAUNCHD_CONF = "private/etc/launchd.conf"
+JAILBREAK_BOOT_ARGUMENTS = "cs_enforcement_disable=1"
 SPRINGBOARD_JOB = "System/Library/LaunchDaemons/com.apple.SpringBoard.plist"
 RUNNER_TASK = RESULTS .. "/job"
 MIGRATOR = "System/Library/PrivateFrameworks/DataMigration.framework/Support/DataMigrator"
@@ -1069,6 +1070,9 @@ function boot(opt)
                              "--display", "headless", "--gles-backend", "software", "--control-stdin",
                              "--network", opt.network or "isolated", "--frame-output", frame,
                              "--time-scale", tostring(scale)}, core_arguments(opt))
+    if opt.jailbroken then
+        table.join2(argv, "--boot-args", JAILBREAK_BOOT_ARGUMENTS)
+    end
     if opt.perf then
         table.insert(argv, "--perf-summary")
     end
