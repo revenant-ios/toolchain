@@ -30,6 +30,27 @@ local STUBBED = {
     },
 }
 
+local PROVIDED = {
+    NSAttributedStringMarkdownParsingOptions = true,
+    NSAttributedStringMarkdownSourcePosition = true,
+    NSDimension = true,
+    NSISO8601DateFormatter = true,
+    NSMeasurement = true,
+    NSURLComponents = true,
+    NSURLQueryItem = true,
+    NSURLSessionWebSocketMessage = true,
+    UIPointerEffect = true,
+    UIPointerShape = true,
+    UIPointerStyle = true,
+    UISymbolEffectCompletionContext = true,
+    NSSymbolBounceEffect = true,
+    NSSymbolEffect = true,
+    NSSymbolEffectOptions = true,
+    NSSymbolPulseEffect = true,
+    NSSymbolScaleEffect = true,
+    NSSymbolVariableColorEffect = true,
+}
+
 local function symbol_of(entry, name)
     if entry.functions then
         return "_" .. name
@@ -52,6 +73,10 @@ function class_names()
         end
     end
     return names
+end
+
+function is_provided(name)
+    return PROVIDED[name] == true
 end
 
 function stubbed_symbols()

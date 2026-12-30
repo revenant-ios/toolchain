@@ -84,24 +84,7 @@ local MEMBERS = {
         },
     },
     {
-        member = "NSISO8601DateFormatter",
-        header = {
-            name = "Foundation",
-            directory = {"System", "Library", "Frameworks", "Foundation.framework", "Headers"},
-            file = "NSISO8601DateFormatter.h",
-            find = "@interface NSISO8601DateFormatter : NSFormatter <NSSecureCoding> {",
-            replace = "__attribute__((weak_import))\n@interface NSISO8601DateFormatter : NSFormatter <NSSecureCoding> {",
-        },
-    },
-    {
         member = "NSURLSessionWebSocketMessage",
-        header = {
-            name = "Foundation",
-            directory = {"System", "Library", "Frameworks", "Foundation.framework", "Headers"},
-            file = "NSURLSession.h",
-            find = "@interface NSURLSessionWebSocketMessage : NSObject",
-            replace = "__attribute__((weak_import))\n@interface NSURLSessionWebSocketMessage : NSObject",
-        },
         overlay = {
             file = {"stdlib", "public", "Darwin", "Foundation", "URLSession.swift"},
             find = "@available(...)\nextension URLSessionWebSocketTask {",
@@ -1467,6 +1450,17 @@ local function find_outside_comments(text, pattern, position, spans)
     end
 end
 
+local function with_weak_imports(text, classes)
+    for _, class in ipairs(classes) do
+        local at = find_outside_comments(text, "@interface%s+" .. class .. "%s*[:<]", 1, comment_spans(text))
+        if not at then
+            raise("the lowered header lost the declaration of %s", class)
+        end
+        text = text:sub(1, at - 1) .. "__attribute__((weak_import))\n" .. text:sub(at)
+    end
+    return text
+end
+
 local function inline_definition(text, start, hit, stop, spans)
     local _, specifier_stop = text:find("^%s*static%s+inline", start)
     if not specifier_stop or text:find("^%s*%(%(", hit.position + #hit.word) then
@@ -1496,7 +1490,7 @@ local function lowering_of(text, implemented, declarations)
             table.insert(hits, {position = position, word = word, kind = "function"})
         end
     end
-    local ranges = {}
+    local ranges, weakly = {}, {}
     local markers = implemented.markers
     local annotations = markers and markers.annotations
     local function lower(start, stop, remove)
@@ -1516,6 +1510,9 @@ local function lowering_of(text, implemented, declarations)
             if first and (not category or adopts_lowered_protocol(text, stop, implemented)) and not (implemented.weak_classes and implemented.weak_classes[class]) then
                 for _, piece in ipairs(pieces_of(text, first, text:find("\n", stop, true) or #text)) do
                     lower(piece[1], piece[2])
+                end
+                if not category and implemented.weak_imports and implemented.weak_imports[class] then
+                    table.insert(weakly, class)
                 end
             end
             local block_end = block_end_of(text, stop)
@@ -1752,7 +1749,7 @@ local function lowering_of(text, implemented, declarations)
             uses["$" .. word] = true
         end
     end
-    return apply_ranges(text, merged, annotations), uses
+    return with_weak_imports(apply_ranges(text, merged, annotations), weakly), uses
 end
 
 function lower_header(text, implemented)
@@ -2501,15 +2498,21 @@ end
 
 function read_all_members()
     local set = merge_sets(read_members(), read_device_members())
-    set.weak_classes = {}
+    set.weak_classes, set.weak_imports = {}, {}
     for _, name in ipairs(flat_classes.class_names()) do
-        set.weak_classes[name] = true
+        if flat_classes.is_provided(name) then
+            set.weak_imports[name] = true
+        else
+            set.weak_classes[name] = true
+        end
     end
     for _, rows in pairs(runtime_guards.guards()) do
         for symbol in pairs(rows) do
             local class = symbol:match("^_OBJC_CLASS_%$_(.+)$")
             if class then
-                set.weak_classes[class] = true
+                if not flat_classes.is_provided(class) then
+                    set.weak_classes[class] = true
+                end
             elseif not symbol:find("^_OBJC_") then
                 set.globals[symbol:sub(2)] = nil
                 set.functions[symbol:sub(2)] = nil
