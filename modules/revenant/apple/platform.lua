@@ -524,6 +524,22 @@ function backport_package(target, targets)
     return backports_deb(target, targets)
 end
 
+function package_dependencies(name, built, shared)
+    local dependencies = built and {built} or {}
+    for _, package in ipairs(shared) do
+        if not built or package.name ~= built.name then
+            table.insert(dependencies, package)
+        else
+            for _, installed in ipairs(table.orderkeys(package.held)) do
+                if not table.contains(built.libraries, path.filename(installed)) then
+                    raise("target(%s) holds a package linked against %s of %s %s, and the %s this build writes has no such library; a device holds one package of a name, so build that library too", name, path.filename(installed), package.name, package.version, built.name)
+                end
+            end
+        end
+    end
+    return dependencies
+end
+
 function guarded_selectors(target)
     return table.wrap(target:values("revenant.guarded_selectors"))
 end
