@@ -18,6 +18,8 @@ add_requireconfs("**.iphoneos-sdk", {override = true, version = sdk.version})
 
 add_requires("toolchain@cctools-strip 1030.6.3", {alias = "strip", host = true, system = false})
 
+add_requireconfs("**.cmake", {override = true, version = "4.5.1", system = false})
+add_requireconfs("**.ninja", {override = true, version = "v1.13.2", system = false})
 add_requireconfs("**.m4", {system = false})
 add_requireconfs("**.pkgconf", {system = false})
 

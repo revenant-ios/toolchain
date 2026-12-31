@@ -28,9 +28,12 @@ A library that other packages link against is marked `package.strict_compatibili
 A package whose upstream builds with CMake calls the bridge from its install script. The bridge writes a toolchain file from the `apple-ios` toolchain (clang, `-target`, `-isysroot`, ld64, the SDK, and the installed dependencies as find roots), then configures, builds and installs with Ninja:
 
     package("example")
+        add_deps("cmake", "ninja", {kind = "binary"})
         on_install("iphoneos", function (package)
             import("revenant.apple.cmake").install(package, {"-DBUILD_TESTING=OFF"})
         end)
+
+The package declares `cmake` and `ninja`, and the bridge refuses one that does not. The include pins the version of both for every package and never takes them from the machine, so a build does not depend on what Homebrew has installed.
 
 The third argument takes options: `cflags`, `cxxflags`, `ldflags`, `shflags`, and `system` (`Darwin` for a project that recognises Apple only by that name). `targets` builds only those; `install = false` skips `cmake --install` and returns the build folder. `deps = true`, or the names of dependencies, turns what those packages declare (include folders, defines, flags, links) into the toolchain file, so a C++ package says `{deps = {"libcxx"}}` rather than spelling the runtime out. `prune` removes installed paths such as `lib/cmake` or `lib/*.la`, and `licenses` copies the named files into the package's licences.
 
