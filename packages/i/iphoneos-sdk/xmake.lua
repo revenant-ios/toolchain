@@ -1,22 +1,15 @@
 package("iphoneos-sdk")
     set_kind("toolchain")
-    set_homepage("https://github.com/theos/sdks")
+    set_homepage("https://github.com/xybp888/iOS-SDKs")
     set_description("The iPhoneOS SDK a build compiles and links against, fetched and verified on the machine that uses it, laid out as an Xcode developer folder with what Xcode once shipped and dropped: Csu's startup objects and libgcc_s.1 in usr/lib, and libarclite in the toolchain")
     set_license("LicenseRef-Apple-SDK")
 
-    add_urls("https://github.com/$(version)", {version = function (version)
-        return ({["16.4"] = "theos/sdks/releases/download/master-146e41f/iPhoneOS16.5.sdk.tar.xz",
-                 ["26.2"] = "xybp888/iOS-SDKs/releases/download/iOS26.2-SDKs/iPhoneOS26.2.sdk.zip"})[tostring(version)]
-    end})
-    add_versions("16.4", "5e0fd3f01266cce4ce012d4a99b38eb56578fca40d09edc81cd83dee958202fb")
+    add_urls("https://github.com/xybp888/iOS-SDKs/releases/download/iOS$(version)-SDKs/iPhoneOS$(version).sdk.zip")
     add_versions("26.2", "581b16f4f8902355364bd20f84cd46eb055b131c9b8cc2c7d6d229e36fd5067f")
-    add_patches("16.4", "patches/16.4-driverkit-22-availability.patch")
     add_resources("26.2", "markers", "https://github.com/theos/sdks/releases/download/master-146e41f/iPhoneOS16.5.sdk.tar.xz",
                   "5e0fd3f01266cce4ce012d4a99b38eb56578fca40d09edc81cd83dee958202fb")
-    for _, version in ipairs({"16.4", "26.2"}) do
-        add_resources(version, "csu", "https://github.com/apple-oss-distributions/Csu/archive/de2a331398a7d13a132a630bbf4d27c12b2466ec.tar.gz",
-                      "dc8ae0c469a73c70313b13b0c5d0f7691c4627d7b1ca77adaa0a87364a961ee8")
-    end
+    add_resources("26.2", "csu", "https://github.com/apple-oss-distributions/Csu/archive/de2a331398a7d13a132a630bbf4d27c12b2466ec.tar.gz",
+                  "dc8ae0c469a73c70313b13b0c5d0f7691c4627d7b1ca77adaa0a87364a961ee8")
     add_deps("toolchain@ld64", {alias = "ld64", private = true})
 
     add_configs("layout", {description = "The SDK sits in the package at Developer.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS<version>.sdk, where clang's driver finds the toolchain's libarclite and CMake's iOS platform files the SDK name.", default = "developer-folder", type = "string", readonly = true})
