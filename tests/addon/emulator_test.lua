@@ -306,7 +306,7 @@ local function runner_job(emulator, folder, found)
             table.insert(names, path.filename(entry))
         end
         table.sort(names)
-        if table.concat(names, " ") ~= "pictures test.stdout" or not os.isfile(path.join(kept, "pictures", "one.txt")) then
+        if table.concat(names, " ") ~= "job pictures test.stdout" or not os.isfile(path.join(kept, "pictures", "one.txt")) then
             table.insert(found, "iOS " .. case.release .. ": the files and the folders a run wrote are kept, and what was installed is not: " .. table.concat(names, " "))
         end
         local conf = io.readfile(path.join(rootfs, "private", "etc", "launchd.conf"))
