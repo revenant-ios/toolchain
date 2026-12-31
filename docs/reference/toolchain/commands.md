@@ -313,5 +313,6 @@ cache folders revenant keeps are described in [the cache and package folders](st
 | `REVENANT_EMBEDDABLE` | `modules/revenant/apple/embedded.lua`, set by a package with `package:setenv` | `1`: `revenant.embed` may carry the package; any other package is refused |
 | `REVENANT_METAL_TOOLCHAIN_DMG` | the `metal-toolchain` package and `xmake bazel-toolchain` | the exported Metal toolchain image that the `metal-toolchain` package unpacks |
 | `REVENANT_SWIFT_MODULES` | the `swift` rule | folders of the Swift modules a package installs, set by the package with `package:setenv` |
+| `REVENANT_SWIFT_PLUGINS` | the `swift` rule, `swift-sdk`, `bazel-toolchain` | folders of the macro plugins a package installs, set by the package with `package:setenv`: every program without an extension is a plugin of the module it is named after, and `lib<Module>.dylib` is a plugin library built against the compiler's own SwiftSyntax. A folder with neither is refused |
 | `REVENANT_ASSETS_EXTRACT_CACHE` | `tools/assets_extract` | where the tool builds itself |
 | `XMAKE_GLOBALDIR` | `xmake` | xmake's global folder, where the installed packages are; without it xmake's own default applies |
