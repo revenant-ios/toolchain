@@ -11,7 +11,6 @@ local layout = import("apple.device_layout")
 RESULTS = "private/var/revenant"
 REPORTS = "private/var/logs/CrashReporter"
 RUNNER = layout.libexec():sub(2) .. "/revenant-runner"
-LAUNCHER = layout.libexec():sub(2) .. "/revenant-sblaunch"
 INSTALLATION_CACHE = "private/var/mobile/Library/Caches/com.apple.mobile.installation.plist"
 RUNNER_JOB = "System/Library/LaunchDaemons/org.revenant.emulator.runner.plist"
 LAUNCHD_CONF = "private/etc/launchd.conf"
@@ -23,9 +22,19 @@ SETUP_KEYS = {{"SetupDone", "-bool", "YES"}, {"SetupFinishedAllSteps", "-bool", 
 SETUP = "Applications/Setup.app/Setup"
 LOCKDOWN_KEYS = {{"com\\.apple\\.purplebuddy-SetupState", "-string", "DONE"}}
 CRASH_LOOP = 3
-REGISTERS = {"r0", "r1", "r2", "r3", "r4", "r5", "r6", "r7", "r8", "r9", "r10", "r11", "r12", "sp", "lr", "pc", "cpsr"}
-TIME_SCALE = 10
 UNLOCK_SLIDE = "drag 50 430 300 430 900 40"
+
+function launcher()
+    return layout.libexec():sub(2) .. "/revenant-sblaunch"
+end
+
+function registers()
+    return {"r0", "r1", "r2", "r3", "r4", "r5", "r6", "r7", "r8", "r9", "r10", "r11", "r12", "sp", "lr", "pc", "cpsr"}
+end
+
+function time_scale()
+    return 10
+end
 
 function launch_instructions(log)
     local text = os.isfile(log) and io.readfile(log) or ""
@@ -617,13 +626,13 @@ function register_application(rootfs, relative)
 end
 
 function install_launcher(rootfs, guest)
-    local launcher = guest_path(rootfs, LAUNCHER)
-    os.mkdir(path.directory(launcher))
-    os.vrunv("cp", {"-p", path.join(guest, LAUNCHER), launcher})
+    local installed = guest_path(rootfs, launcher())
+    os.mkdir(path.directory(installed))
+    os.vrunv("cp", {"-p", path.join(guest, launcher()), installed})
 end
 
 function launch_command(identifier, seconds)
-    return {"/" .. LAUNCHER, "--wait", tostring(seconds), "--stdout", "/" .. RESULTS .. "/app.stdout",
+    return {"/" .. launcher(), "--wait", tostring(seconds), "--stdout", "/" .. RESULTS .. "/app.stdout",
             "--stderr", "/" .. RESULTS .. "/app.stderr", identifier}
 end
 
@@ -835,7 +844,7 @@ end
 function verdict(state, results, opt)
     opt = opt or {}
     local file = path.join(results, "verdict.json")
-    local timing = {scale = opt.scale or TIME_SCALE, host_seconds = opt.host_seconds, reports = opt.reports}
+    local timing = {scale = opt.scale or time_scale(), host_seconds = opt.host_seconds, reports = opt.reports}
     if not os.isfile(file) then
         return table.join2({state = "boot-blocked", milestone = milestone(state, opt.lean), frame = opt.frame,
                             errors = opt.errors, gap = gap(state)}, timing)
@@ -959,7 +968,7 @@ end
 function launch_driver(opt)
     local driver = {phase = "launching", shots = {}, step = 0, unlocks = 0}
     local clock = opt.clock or os.mclock
-    local scale = opt.scale or TIME_SCALE
+    local scale = opt.scale or time_scale()
     if table.contains(opt.steps, "until-exit") and not opt.seconds then
         raise("until-exit holds for the run's budget, and the run gave no seconds")
     end
@@ -1087,7 +1096,7 @@ function boot(opt)
     local frame = path.join(run, "frame.png")
     os.tryrm(log)
     os.tryrm(errors)
-    local scale = opt.scale or TIME_SCALE
+    local scale = opt.scale or time_scale()
     local argv = table.join({"boot", "--rootfs", opt.rootfs, "--device", opt.identifier, "--host-cache", opt.cache,
                              "--display", "headless", "--gles-backend", "software", "--control-stdin",
                              "--network", opt.network or "isolated", "--frame-output", frame,

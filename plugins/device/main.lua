@@ -30,7 +30,7 @@ local function check(settings, ipa)
         raise("the project requires no emulator-guest, whose launcher starts the application; add includes(\"<toolchain>/includes/emulate\") after includes(\"<toolchain>/includes/apple-ios\")")
     end
     local launches, seconds = whole("launches"), whole("seconds")
-    local problems, app = device_check(settings, ipa, {launcher = path.join(guest:installdir(), emulator.LAUNCHER), launches = launches, seconds = seconds,
+    local problems, app = device_check(settings, ipa, {launcher = path.join(guest:installdir(), emulator.launcher()), launches = launches, seconds = seconds,
                                                        reports = path.join(os.projectdir(), "build", "device-check")})
     if #problems > 0 then
         raise("%s failed its launch check:\n  %s", app.identifier, table.concat(problems, "\n  "))
