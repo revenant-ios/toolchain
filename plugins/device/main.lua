@@ -1,5 +1,9 @@
 import("core.base.option")
+import("core.base.task")
+import("core.project.project")
 import("revenant.device")
+import("revenant.device_check")
+import("revenant.emulator")
 import("revenant.packaging")
 
 local function report_runtimes(problems, warnings)
@@ -9,6 +13,29 @@ local function report_runtimes(problems, warnings)
     if #problems > 0 then
         raise("the packages on the phone link a Swift runtime that is not the one they are loaded with:\n  %s", table.concat(problems, "\n  "))
     end
+end
+
+local function whole(name)
+    local count = tonumber(option.get(name))
+    if not count or count < 1 or count ~= math.floor(count) then
+        raise("xmake device check --%s takes a whole number from 1, not %s", name, tostring(option.get(name)))
+    end
+    return count
+end
+
+local function check(settings, ipa)
+    task.run("config", {}, {disable_dump = true})
+    local guest = project.required_package("emulator-guest")
+    if not guest then
+        raise("the project requires no emulator-guest, whose launcher starts the application; add includes(\"<toolchain>/includes/emulate\") after includes(\"<toolchain>/includes/apple-ios\")")
+    end
+    local launches, seconds = whole("launches"), whole("seconds")
+    local problems, app = device_check(settings, ipa, {launcher = path.join(guest:installdir(), emulator.LAUNCHER), launches = launches, seconds = seconds,
+                                                       reports = path.join(os.projectdir(), "build", "device-check")})
+    if #problems > 0 then
+        raise("%s failed its launch check:\n  %s", app.identifier, table.concat(problems, "\n  "))
+    end
+    cprint("${bright green}launched${clear} %s, %d time(s) for %d seconds each, no crash report, and removed", app.identifier, launches, seconds)
 end
 
 function main()
@@ -57,6 +84,12 @@ function main()
             device.run(settings, "su mobile -c uicache")
         end
         report_runtimes(device.runtime_audit(settings, installed_names))
+    elseif action == "check" then
+        local files = option.get("arguments") or {}
+        if #files ~= 1 then
+            raise("xmake device check takes one .ipa file")
+        end
+        check(settings, path.absolute(files[1], os.workingdir()))
     elseif action == "runtimes" then
         report_runtimes(device.runtime_audit(settings))
     elseif action == "uninstall" then
@@ -65,6 +98,6 @@ function main()
         end
         device.run(settings, device.uninstall_command(option.get("arguments"), {keep = option.get("keep")}))
     else
-        raise("xmake device takes install, uninstall, runtimes, log, run, where or list")
+        raise("xmake device takes install, uninstall, check, runtimes, log, run, where or list")
     end
 end

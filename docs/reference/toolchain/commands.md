@@ -204,17 +204,22 @@ the program. The build does not put the libraries there: whoever packages the pr
 
 ## device
 
-`xmake device [-d NAME] [-s SECONDS] [--keep] ACTION [ARGUMENTS]`
+`xmake device [-d NAME] [-s SECONDS] [-n LAUNCHES] [--keep] ACTION [ARGUMENTS]`
 
 | Action | What it does |
 | --- | --- |
 | `install` | Builds and packages as `xmake deb` does, then installs the packages on the phone with `dpkg -i`. Refuses an application over one with another bundle identifier. |
 | `uninstall [--keep]` | Removes the packages named. `--keep` leaves the shared runtime packages no program needs any more. |
+| `check FILE.ipa` | Installs the application of the `.ipa` in `/Applications`, has SpringBoard launch it `-n` times (default 1) and has it live `-s` seconds each time (default 15). Fails when a launch is refused, the application ends early or the phone records a crash report for it. |
 | `log [TEXT]` | Reads the phone's log for `-s` seconds (default 15), filtered by `TEXT`. |
 | `run COMMAND` | Runs a command on the phone. `-s` is read by `log` only. |
 | `where` | Prints the phone the bound `device.env` names. |
 | `list` | Lists the attached devices, with their UDID, product, iOS release and tunnel. |
 | `runtimes` | Lists the Swift runtime each installed package links, and reports each package that links a runtime other than the one it is loaded with. `install` makes the same check after it installs. |
+
+`check` needs `emulator-guest`, whose launcher it copies to the phone for the time of the check, and a phone whose screen is not locked: SpringBoard refuses a launch on a locked one.
+It refuses an application that is already on the phone, because afterwards it removes the application, the files named after its bundle identifier in `/var/mobile/Library`, and its crash reports.
+The crash reports stay on the Mac in `build/device-check/`.
 
 `-d NAME` picks `device.NAME.env`. The phone is named in that file by `DEVICE_HOST`, `DEVICE_PORT`, `DEVICE_UDID` and `DEVICE_PASSWORD`.
 
