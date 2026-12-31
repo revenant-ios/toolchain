@@ -247,12 +247,8 @@ function write(opt)
             local depends = {}
             for _, target in ipairs(described.targets) do
                 task.run("build", {target = target:name()})
-                local dependencies = {}
                 local backports, shared = platform.backport_package(target, applications), platform.shared_runtime(target)
-                if backports then
-                    table.insert(dependencies, backports)
-                end
-                table.join2(dependencies, shared and shared.packages or {})
+                local dependencies = platform.package_dependencies(target:name(), backports, shared and shared.packages or {})
                 task.run("install", {target = target:name(), installdir = stage})
                 -- a universal app is merged before its packages are carried, so each carried library is fat too
                 local policy = import("apple.architectures")
