@@ -88,6 +88,13 @@ function toolchain_file(package, opt)
     return file
 end
 
+function build_tool(package, name)
+    if not package:dep(name) then
+        raise("%s builds with %s and does not declare it: add_deps(\"cmake\", \"ninja\", {kind = \"binary\"})", package:name(), name)
+    end
+    return assert(find_tool(name), name .. " is needed to build " .. package:name())
+end
+
 function install(package, configs, opt)
     opt = table.copy(opt or {})
     if opt.deps then
@@ -97,8 +104,7 @@ function install(package, configs, opt)
         opt.shflags = table.join(opt.shflags or {}, from_deps.ldflags)
         opt.ldflags = table.join(opt.ldflags or {}, from_deps.ldflags)
     end
-    local cmake = assert(find_tool("cmake"), "cmake is needed to build " .. package:name())
-    local ninja = assert(find_tool("ninja"), "ninja is needed to build " .. package:name())
+    local cmake, ninja = build_tool(package, "cmake"), build_tool(package, "ninja")
     local builddir = path.absolute(opt.builddir or ("build_revenant-" .. package:buildhash()))
     os.mkdir(builddir)
     local argv = {"-G", "Ninja", "-S", path.absolute(opt.sourcedir or "."), "-B", builddir,
