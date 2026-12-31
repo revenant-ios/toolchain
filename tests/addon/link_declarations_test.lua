@@ -50,5 +50,31 @@ function failures(opt)
     if #carried ~= 0 or not taken.cryptokit then
         table.insert(found, "a package with REVENANT_EMBEDDABLE is carried by revenant.embed")
     end
+
+    local platform = import("apple.platform", {rootdir = opt.modules, anonymous = true})
+    local shared = {{name = "org.revenant.runtime-1", alias = "swift-runtime"}, {name = "org.revenant.runtime-ui-1", alias = "swift-runtime"},
+                    {name = "org.revenant.libcxx-1", alias = "libcxx"}}
+    local function linking_nothing(alias)
+        return {name = function () return "Links" end, values = function (_, name) return name == "revenant.depends" and alias or nil end}
+    end
+    local named = platform.named_dependencies(linking_nothing("swift-runtime"), shared)
+    if table.concat(table.orderkeys(named), ",") ~= "org.revenant.runtime-1,org.revenant.runtime-ui-1" then
+        table.insert(found, "revenant.depends takes every package of the name it gives, and no other: " .. table.concat(table.orderkeys(named), ","))
+    end
+    if not table.empty(platform.named_dependencies(linking_nothing(nil), shared)) then
+        table.insert(found, "a target without revenant.depends depends on what it links only")
+    end
+    local unknown = ""
+    try {
+        function () platform.named_dependencies(linking_nothing("cryptokit"), shared) end,
+        catch {
+            function (raised)
+                unknown = tostring(raised)
+            end
+        }
+    }
+    if not unknown:find("names revenant.depends cryptokit, which it does not hold", 1, true) then
+        table.insert(found, "a package the target does not hold is refused by revenant.depends: " .. unknown)
+    end
     return found
 end
