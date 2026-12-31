@@ -1,11 +1,11 @@
 package("xz")
     set_homepage("https://tukaani.org/xz/")
-    set_description("xz 5.8.4 (liblzma), unmodified, as the subset the LZMA codec of the Compression backport needs: the LZMA1 and LZMA2 coders, the xz container, and the CRC32, CRC64 and SHA-256 checks. A static library whose every symbol is hidden.")
+    set_description("xz 5.8.5 (liblzma), unmodified, as the subset the LZMA codec of the Compression backport needs: the LZMA1 and LZMA2 coders, the xz container, and the CRC32, CRC64 and SHA-256 checks. A static library whose every symbol is hidden.")
     set_license("0BSD")
     set_policy("package.strict_compatibility", true)
 
-    add_urls("https://github.com/tukaani-project/xz/archive/d3e650e63c110e830fd5391e7f8b45df0b91d3da.tar.gz")
-    add_versions("v5.8.4", "b5aad5c776b324a39a46bbd588d4b5c001266b87ed3887aea1dc2854702d041c")
+    add_urls("https://github.com/tukaani-project/xz/archive/4ff438ec456af147cd881dc2e168c7d555ef5b51.tar.gz")
+    add_versions("v5.8.5", "ba57fb50af42fa4f17aac0abd713aaa43f24d3bd0a175dc839352fe8a5a00730")
     add_links("xzcodec")
 
     local recipe = os.scriptdir()
