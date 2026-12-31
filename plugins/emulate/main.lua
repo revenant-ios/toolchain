@@ -82,7 +82,7 @@ local function booter(ctx)
         local ok, result = try {
             function ()
                 return true, emulator.boot(table.join(opt, {
-                    scale = tonumber(option.get("scale")) or emulator.TIME_SCALE,
+                    scale = tonumber(option.get("scale")) or emulator.time_scale(),
                     cores = ctx.cores,
                     test_concurrent = ctx.test_concurrent,
                     cache = emulator.host_cache(ctx.identifier, ctx.build),
@@ -133,7 +133,7 @@ local function keep_results(results, folder)
 end
 
 local function run(ctx, argv)
-    local refusal = emulator.timing_refusal(timing(), tonumber(option.get("scale")) or emulator.TIME_SCALE)
+    local refusal = emulator.timing_refusal(timing(), tonumber(option.get("scale")) or emulator.time_scale())
     if refusal then
         raise(refusal)
     end
@@ -187,7 +187,7 @@ local function launch(ctx, identifier, steps)
     end
     local folder = path.join(ctx.image, "run")
     local seconds = tonumber(option.get("seconds"))
-    local scale = tonumber(option.get("scale")) or emulator.TIME_SCALE
+    local scale = tonumber(option.get("scale")) or emulator.time_scale()
     local driver, booted, instructions, visible = emulator.in_clone(path.join(ctx.image, "rootfs"), folder, option.get("keep"), function (rootfs)
         local results = emulator.results(rootfs)
         emulator.install_launcher(rootfs, ctx.guest)
@@ -324,7 +324,7 @@ local function debug_command(ctx, command)
         cprint("  #%-2d %-6s 0x%08x  %s", index - 1, frame.kind, frame.address, frame.name)
     end
     local told = {}
-    for _, name in ipairs(emulator.REGISTERS or {}) do
+    for _, name in ipairs(emulator.registers()) do
         table.insert(told, string.format("%s=0x%08x", name, report.registers[name] or 0))
     end
     if #told > 0 then
