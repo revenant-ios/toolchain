@@ -691,7 +691,11 @@ local function store(file, text)
 end
 
 local function sdk_tbds(sdkdir)
-    return table.join(os.files(path.join(sdkdir, "System", "Library", "Frameworks", "**.tbd")), os.files(path.join(sdkdir, "usr", "lib", "*.tbd")))
+    local found = {}
+    for _, root in ipairs(table.join(sdkdir, os.dirs(path.join(sdkdir, "System", "Cryptexes", "*")))) do
+        table.join2(found, os.files(path.join(root, "System", "Library", "Frameworks", "**.tbd")), os.files(path.join(root, "usr", "lib", "*.tbd")))
+    end
+    return found
 end
 
 local SDK_KEYS = {}
