@@ -11,6 +11,19 @@ local IOS = "2"
 local SWIFT_IN_THE_SYSTEM = "12.2"
 local MOVE = "^%$ld%$previous%$[^$]*%$[^$]*%$(%d+)%$([^$]*)%$[^$]*%$(.+)%$$"
 
+local FRAMEWORKS = "/System/Library/Frameworks/"
+local COREDATA = {install = FRAMEWORKS .. "CoreData.framework/CoreData", compatibility = "1.0.0", minimum = "2.0", last = "7.0", arch = "armv7"}
+local ADDRESSBOOK = {install = FRAMEWORKS .. "AddressBook.framework/AddressBook", compatibility = "1.0.0", minimum = "2.0", last = "9.0", arch = "armv7"}
+local KEPT_ELSEWHERE = {
+    _NSDetailedErrorsKey = COREDATA,
+    _kABPersonAddressCityKey = ADDRESSBOOK,
+    _kABPersonAddressCountryCodeKey = ADDRESSBOOK,
+    _kABPersonAddressCountryKey = ADDRESSBOOK,
+    _kABPersonAddressStateKey = ADDRESSBOOK,
+    _kABPersonAddressStreetKey = ADDRESSBOOK,
+    _kABPersonAddressZIPKey = ADDRESSBOOK,
+}
+
 local WRITTEN = {}
 
 function runtime_libraries(installdir)
@@ -41,7 +54,7 @@ local function key_of(sdk, stubs, libraries)
 end
 
 local function exports(libraries)
-    local found = {}
+    local found = table.copy(KEPT_ELSEWHERE)
     for _, file in ipairs(libraries) do
         local data = macho.read(file)
         local image = macho.images(data)[1]
@@ -83,8 +96,8 @@ local function moves(doc, exported)
     local shared = {}
     for symbol, archs in pairs(sdkstubs.exported(doc)) do
         local library = exported[symbol]
-        if library and archs[library.arch] then
-            local last = apple[symbol] or SWIFT_IN_THE_SYSTEM
+        if library and archs[library.arch] and library.install ~= doc.install then
+            local last = apple[symbol] or library.last or SWIFT_IN_THE_SYSTEM
             if sdkstubs.older(library.minimum, last) then
                 shared[string.format("$ld$previous$%s$%s$%s$%s$%s$%s$",
                     library.install, library.compatibility, IOS, library.minimum, last, symbol)] = library.arch
@@ -119,17 +132,15 @@ end
 local function write(sdk, cut, out, libraries)
     local exported = exports(libraries)
     local written = {}
-    if #libraries > 0 then
-        for _, stub in ipairs(frameworks(sdk)) do
-            local framework = path.basename(path.directory(stub))
-            if path.basename(stub) == framework then
-                local cut_stub = path.join(cut, framework .. ".framework", framework .. ".tbd")
-                local text = io.readfile(os.isfile(cut_stub) and cut_stub or stub)
-                local moved = shares(text, exported) and move_symbols(text, exported)
-                if moved then
-                    io.writefile(path.join(out, framework .. ".framework", framework .. ".tbd"), moved)
-                    written[framework] = true
-                end
+    for _, stub in ipairs(frameworks(sdk)) do
+        local framework = path.basename(path.directory(stub))
+        if path.basename(stub) == framework then
+            local cut_stub = path.join(cut, framework .. ".framework", framework .. ".tbd")
+            local text = io.readfile(os.isfile(cut_stub) and cut_stub or stub)
+            local moved = shares(text, exported) and move_symbols(text, exported)
+            if moved then
+                io.writefile(path.join(out, framework .. ".framework", framework .. ".tbd"), moved)
+                written[framework] = true
             end
         end
     end
@@ -150,7 +161,7 @@ function stub_directory(sdk, generated, out, libraries)
     if WRITTEN[session] and os.isfile(stamp) then
         return out
     end
-    local key = key_of(sdk, #libraries > 0 and frameworks(sdk) or {}, libraries)
+    local key = key_of(sdk, frameworks(sdk), libraries)
     if not os.isfile(stamp) or io.readfile(stamp) ~= key then
         os.tryrm(out)
         write(sdk, cut, out, libraries)
