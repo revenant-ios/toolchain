@@ -698,6 +698,20 @@ function install_runner(rootfs, guest, argv, deadline, release)
     else
         io.writefile(guest_path(rootfs, RUNNER_JOB), runner_job())
     end
+    local installed = {}
+    for _, directory in ipairs(os.dirs(path.join(results, "*"))) do
+        installed[path.filename(directory)] = true
+    end
+    return installed
+end
+
+function keep_results(rootfs, folder, installed)
+    os.mkdir(folder)
+    for _, entry in ipairs(os.filedirs(path.join(guest_path(rootfs, RESULTS), "*"))) do
+        if not installed[path.filename(entry)] then
+            os.cp(entry, folder .. path.sep())
+        end
+    end
 end
 
 function scan(state, line)
