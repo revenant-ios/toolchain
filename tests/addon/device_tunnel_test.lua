@@ -70,7 +70,7 @@ local function check(found, folder)
     end
 
     local unplugged = tool(folder, "idevicesyslog", "exit 1\n")
-    if not fixtures.refusal(function () device.log({udid = UDID}, 5, "", unplugged) end) then
+    if not fixtures.refusal(function () device.log({udid = UDID}, 60, "", unplugged) end) then
         table.insert(found, "a log reader that fails is an error")
     end
 end
