@@ -175,8 +175,26 @@ function shared_packages(target, aliases)
     return all, identities, libraries
 end
 
+function named_dependencies(target, all)
+    local named = {}
+    for _, alias in ipairs(table.wrap(target:values("revenant.depends"))) do
+        local found = false
+        for _, shared in ipairs(all) do
+            if shared.alias == alias then
+                named[shared.name] = true
+                found = true
+            end
+        end
+        if not found then
+            raise("target(%s) names revenant.depends %s, which it does not hold as a package with shared libraries", target:name(), alias)
+        end
+    end
+    return named
+end
+
 function shared_runtime(target)
     local all, identities, libraries = shared_packages(target)
+    local used = named_dependencies(target, all)
     if #all == 0 then
         return nil
     end
@@ -199,7 +217,6 @@ function shared_runtime(target)
             raise("target(%s) shares %s, which is linked against %s, and the target does not hold %s: a program loads one build of each package, so require the build %s is linked against", target:name(), shared.name, shared.needs, shared.needs, shared.name)
         end
     end
-    local used = {}
     for _, reference in ipairs(macho.images(macho.read(target:targetfile()))[1].libraries) do
         for _, shared in ipairs(all) do
             used[shared.name] = used[shared.name] or shared.held[reference]
