@@ -288,7 +288,7 @@ local function runner_job(emulator, folder, found)
         io.writefile(path.join(rootfs, layout.libexec():sub(2), "InstalledTests"), "")
         io.writefile(path.join(emulator.results(rootfs), "verdict.json"), "{}")
         emulator.install_runner(rootfs, guest, {"/bin/true"}, 30, case.release)
-        emulator.install_runner(rootfs, guest, {"/bin/true"}, 30, case.release)
+        local installed = emulator.install_runner(rootfs, guest, {"/bin/true"}, 30, case.release)
         for _, kept in ipairs({"revenant-runner", "InstalledTests"}) do
             if not os.isfile(path.join(rootfs, layout.libexec():sub(2), kept)) then
                 table.insert(found, "iOS " .. case.release .. ": preparing a run keeps " .. kept .. " in the guest")
@@ -296,6 +296,18 @@ local function runner_job(emulator, folder, found)
         end
         if os.isfile(path.join(emulator.results(rootfs), "verdict.json")) then
             table.insert(found, "iOS " .. case.release .. ": preparing a run removes the verdict of the last one")
+        end
+        io.writefile(path.join(emulator.results(rootfs), "test.stdout"), "said")
+        io.writefile(path.join(emulator.results(rootfs), "pictures", "one.txt"), "drawn")
+        local kept = path.join(rootfs, "..", "kept-" .. case.release)
+        emulator.keep_results(rootfs, kept, installed)
+        local names = {}
+        for _, entry in ipairs(os.filedirs(path.join(kept, "*"))) do
+            table.insert(names, path.filename(entry))
+        end
+        table.sort(names)
+        if table.concat(names, " ") ~= "pictures test.stdout" or not os.isfile(path.join(kept, "pictures", "one.txt")) then
+            table.insert(found, "iOS " .. case.release .. ": the files and the folders a run wrote are kept, and what was installed is not: " .. table.concat(names, " "))
         end
         local conf = io.readfile(path.join(rootfs, "private", "etc", "launchd.conf"))
         local plist = os.isfile(path.join(rootfs, "System", "Library", "LaunchDaemons", "org.revenant.emulator.runner.plist"))

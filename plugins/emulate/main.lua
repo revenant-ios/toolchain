@@ -125,13 +125,6 @@ local function install(ctx)
     return applications
 end
 
-local function keep_results(results, folder)
-    os.mkdir(folder)
-    for _, file in ipairs(os.files(path.join(results, "*"))) do
-        os.cp(file, folder .. path.sep())
-    end
-end
-
 local function run(ctx, argv)
     local refusal = emulator.timing_refusal(timing(), tonumber(option.get("scale")) or emulator.time_scale())
     if refusal then
@@ -144,7 +137,7 @@ local function run(ctx, argv)
     local folder = path.join(ctx.image, "run")
     local seconds = tonumber(option.get("seconds"))
     local result, booted = emulator.in_clone(image, folder, option.get("keep"), function (rootfs)
-        emulator.install_runner(rootfs, ctx.guest, argv, seconds, ctx.version)
+        local installed = emulator.install_runner(rootfs, ctx.guest, argv, seconds, ctx.version)
         emulator.lean_run(rootfs)
         local results = emulator.results(rootfs)
         local boot = booter(ctx)(table.join(ctx, {rootfs = rootfs, run = folder, stop = function ()
@@ -154,7 +147,7 @@ local function run(ctx, argv)
         local verdict = emulator.verdict(boot.state, results, {frame = boot.frame, errors = boot.errors,
                                                                scale = boot.scale, host_seconds = boot.seconds,
                                                                reports = reports, lean = true})
-        keep_results(results, path.join(folder, "results"))
+        emulator.keep_results(rootfs, path.join(folder, "results"), installed)
         for _, report in ipairs(reports) do
             os.cp(report.file, path.join(folder, "results", "reports", path.filename(report.file)))
             report.file = path.join(folder, "results", "reports", path.filename(report.file))
@@ -191,13 +184,13 @@ local function launch(ctx, identifier, steps)
     local driver, booted, instructions, visible = emulator.in_clone(path.join(ctx.image, "rootfs"), folder, option.get("keep"), function (rootfs)
         local results = emulator.results(rootfs)
         emulator.install_launcher(rootfs, ctx.guest)
-        emulator.install_runner(rootfs, ctx.guest, emulator.launch_command(identifier, seconds), seconds + 1, ctx.version)
+        local installed = emulator.install_runner(rootfs, ctx.guest, emulator.launch_command(identifier, seconds), seconds + 1, ctx.version)
         local driver = emulator.launch_driver({results = results, run = folder, application = application, steps = steps,
                                                seconds = seconds, scale = scale})
         local booted = booter(ctx)(table.join(ctx, {rootfs = rootfs, run = folder, stop = driver.stop, perf = true}))
         local instructions = emulator.launch_instructions(booted.log)
         local visible = emulator.last_visible_pixels(booted.log)
-        keep_results(results, path.join(folder, "results"))
+        emulator.keep_results(rootfs, path.join(folder, "results"), installed)
         for _, report in ipairs(emulator.reports(rootfs)) do
             os.cp(report.file, path.join(folder, "results", "reports", path.filename(report.file)))
         end
