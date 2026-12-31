@@ -21,7 +21,7 @@ add_requires("toolchain@cctools-strip 1030.6.3", {alias = "strip", host = true, 
 add_requireconfs("**.cmake", {override = true, version = "4.5.1", system = false})
 add_requireconfs("**.ninja", {override = true, version = "v1.13.2", system = false})
 add_requireconfs("**.m4", {system = false})
-add_requireconfs("**.pkgconf", {system = false})
+add_requireconfs("**.pkgconf", {override = true, version = "2.5.1", system = false})
 
 local minimum = get_config("apple_minimum")
 
