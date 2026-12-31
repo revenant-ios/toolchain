@@ -27,6 +27,7 @@ function failures(opt)
         table.insert(found, "the CMake bridge accepts a package that does not declare cmake: " .. tostring(message))
     end
 
+    local gyb = import("apple.gyb", {rootdir = opt.modules, anonymous = true})
     local folder = fixtures.scratch()
     local recipe = path.join(folder, "repository", "packages", "p", "probe", "xmake.lua")
     local machine = path.join(folder, "machine")
@@ -35,6 +36,16 @@ function failures(opt)
     for name, version in pairs({cmake = "cmake version 4.0.3", ninja = "1.12.1"}) do
         io.writefile(path.join(machine, name), "#!/bin/sh\necho '" .. version .. "'\n")
         os.runv("chmod", {"755", path.join(machine, name)})
+    end
+    local python = path.join(folder, "interpreter")
+    io.writefile(path.join(python, "python3"), "#!/bin/sh\necho 'Python 3.0.0'\n")
+    os.runv("chmod", {"755", path.join(python, "python3")})
+    local search = os.getenv("PATH")
+    os.setenv("PATH", python .. path.envsep() .. search)
+    local chosen = gyb.python()
+    os.setenv("PATH", search)
+    if chosen ~= "/usr/bin/python3" then
+        table.insert(found, "gyb runs the python3 that PATH names first and not the one of Apple's developer tools: " .. chosen)
     end
     io.writefile(recipe, string.format(RECIPE, opt.modules, folder))
     io.writefile(path.join(folder, "xmake.lua"), table.concat({

@@ -1,7 +1,5 @@
-import("lib.detect.find_tool")
-
 function python()
-    return assert(find_tool("python3"), "python3 runs Swift's gyb").program
+    return "/usr/bin/python3"
 end
 
 function expand(swift_source, template, output, define, modules)
