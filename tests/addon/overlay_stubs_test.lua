@@ -113,6 +113,24 @@ function failures(arguments)
         end
     end
 
+    local names = {_NSDetailedErrorsKey = "CoreData", _kABPersonAddressStreetKey = "AddressBook"}
+    local keys = path.join(folder, "keys.c")
+    io.writefile(keys, "extern const void *NSDetailedErrorsKey, *kABPersonAddressStreetKey;\nint main(void) { return NSDetailedErrorsKey == kABPersonAddressStreetKey; }\n")
+    import("apple.overlay_stubs", {rootdir = arguments.modules, anonymous = true, nocache = true}).stub_directory(arguments.sdk, generated, path.join(generated, "no-runtime"), {})
+    for _, order in ipairs({{"Foundation", "PassKit", "CoreData", "AddressBook"}, {"AddressBook", "CoreData", "PassKit", "Foundation"}}) do
+        local binary = path.join(folder, "keys-" .. order[1])
+        local line = {"-F", path.join(generated, "no-runtime"), keys, "-o", binary}
+        for _, framework in ipairs(order) do
+            table.join2(line, {"-framework", framework})
+        end
+        os.vrunv(arguments.clang, table.join(target(arguments, "6.0"), line))
+        for symbol, library in pairs(names) do
+            if bound(binary, symbol) ~= library then
+                table.insert(found, string.format("with %s first, %s must bind to %s, where iOS 6 keeps it, and binds to %s", order[1], symbol, library, tostring(bound(binary, symbol))))
+            end
+        end
+    end
+
     build_runtime("6.0", {MARKED})
     stub = stubbed()
     expect("a runtime which no longer exports the symbol", stub, move("6.0", "12.2", UNMARKED), false)
