@@ -5,7 +5,7 @@ package("emulator")
     set_license("MPL-2.0")
 
     add_urls("https://github.com/revenant-ios/emulator.git")
-    add_versions("2027.01.01+1", "c6c18389420a21c8c1562e5758b086bd5a9afcda")
+    add_versions("2027.01.01+2", "0d1c13382fbaeace3bf7679839d7d24fcfe3116d")
 
     add_configs("sdl", {description = "Build the SDL2 window backend, for watching a guest on the desktop.", default = false, type = "boolean"})
     add_configs("ffmpeg", {description = "Build the FFmpeg audio decoder, for a guest that plays compressed audio.", default = false, type = "boolean"})
